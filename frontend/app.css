@@ -1,0 +1,43 @@
+:root { font-family: Arial, sans-serif; color: #222; background: white; line-height: 1.5; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+a { color: #125849; }
+:focus-visible { outline: 2px solid #125849; outline-offset: 3px; }
+.saltar { position: absolute; top: -5rem; padding: .5rem; background: white; }
+.saltar:focus { top: 0; }
+.navegacion { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1rem; border-bottom: 1px solid #ddd; }
+.navegacion a[aria-current] { font-weight: bold; }
+.contenedor { max-width: 1000px; margin: auto; padding: 1rem; }
+.filtros { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
+.filtros label { display: block; }
+.filtros input, .filtros select { display: block; margin-top: .25rem; padding: .4rem; max-width: 100%; }
+.boton { padding: .4rem .7rem; cursor: pointer; }
+.boton:disabled { cursor: not-allowed; }
+.aviso-carrito { color: #555; font-size: .85rem; }
+.producto { display: flex; align-items: start; gap: 1.5rem; padding: 1.5rem 0; border-bottom: 1px solid #ddd; }
+.producto h3 { margin: .3rem 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.foto-producto { display: block; width: 150px; height: 140px; flex-shrink: 0; }
+.foto-producto img, .detalle-foto img { width: 100%; height: 100%; object-fit: contain; }
+.foto-faltante { display: grid; place-content: center; width: 100%; height: 100%; color: #555; }
+.categoria { color: #555; font-size: .85rem; }
+.precio { font-weight: bold; font-size: 1.2rem; margin: .4rem 0; }
+.stock { font-size: .9rem; margin: .4rem 0; }
+.agotado { color: #8a2525; }
+.estado { margin: 2rem 0; }
+.volver { display: inline-block; margin-bottom: 1.5rem; }
+.detalle { display: flex; align-items: start; gap: 2rem; }
+.detalle-foto { width: 350px; height: 320px; max-width: 100%; flex-shrink: 0; }
+.detalle-contenido { min-width: 0; }
+.detalle h1 { font-size: 1.5rem; margin-top: 0; overflow-wrap: anywhere; }
+.detalle h2 { font-size: 1rem; }
+.descripcion { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .filtros { align-items: stretch; flex-direction: column; }
+  .filtros input, .filtros select { width: 100%; }
+  .foto-producto { width: 100px; height: 110px; }
+  .producto { gap: 1rem; }
+  .detalle { flex-direction: column; }
+  .detalle-foto { width: 100%; height: 250px; }
+  .cuenta { margin: 1rem; }
+}
