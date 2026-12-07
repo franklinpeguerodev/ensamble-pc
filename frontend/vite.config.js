@@ -2,9 +2,11 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 
+const backend = fileURLToPath(new URL('../backend/', import.meta.url))
 const frontend = fileURLToPath(new URL('./', import.meta.url))
 
 export default defineConfig(({ mode }) => {
+  const { PORT = '3000' } = loadEnv(mode, backend, 'PORT')
   const { FRONTEND_PORT = '5173' } = loadEnv(mode, frontend, 'FRONTEND_PORT')
   const port = Number(FRONTEND_PORT)
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -14,7 +16,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port,
-      strictPort: true
+      strictPort: true,
+      proxy: { '/auth': 'http://127.0.0.1:' + (PORT || '3000') }
     }
   }
 })

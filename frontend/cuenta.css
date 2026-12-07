@@ -1,0 +1,8 @@
+body { margin: 0; background: #edf3f4; color: #172c34; font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 24rem; margin: 8vh auto; padding: 2rem; background: white; border-top: .35rem solid #126858; }
+header { color: #126858; font-weight: 700; }
+label { display: block; margin: 1rem 0; }
+input, button { box-sizing: border-box; font: inherit; border-radius: .3rem; padding: .6rem; }
+input { display: block; width: 100%; border: 1px solid #87999e; }
+button { cursor: pointer; background: #125849; color: white; border: 0; }
+[hidden] { display: none; }
