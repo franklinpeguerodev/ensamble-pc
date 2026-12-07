@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import './cuenta.css'
+import '../cuenta.css'
 
-function Cuenta() {
+export default function Cuenta({ irAlCatalogo = false }) {
   const [registro, setRegistro] = useState(false)
   const [usuario, setUsuario] = useState(null)
   const [mensaje, setMensaje] = useState('')
@@ -24,6 +23,7 @@ function Cuenta() {
         }
         if (!respuesta.ok) throw new Error()
         setUsuario((await respuesta.json()).usuario)
+        if (irAlCatalogo) window.location.replace('/catalogo')
       } catch {
         if (!controller.signal.aborted) setMensaje('No se pudo consultar la sesión.')
       } finally {
@@ -32,7 +32,7 @@ function Cuenta() {
     }
     restaurar()
     return () => controller.abort()
-  }, [])
+  }, [irAlCatalogo])
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -56,6 +56,7 @@ function Cuenta() {
       } else {
         sessionStorage.setItem('token', resultado.token)
         setUsuario(resultado.usuario)
+        window.location.assign('/catalogo')
       }
     } catch {
       setMensaje('No se pudo conectar con la tienda. Inténtalo de nuevo.')
@@ -83,8 +84,7 @@ function Cuenta() {
   }
 
   return (
-    <main>
-      <header>Ensamble PC</header>
+    <main className="cuenta">
       <h1>{usuario ? 'Mi cuenta' : registro ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
       {usuario ? (
         <>
@@ -109,4 +109,3 @@ function Cuenta() {
   )
 }
 
-createRoot(document.getElementById('root')).render(<Cuenta />)
