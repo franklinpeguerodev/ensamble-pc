@@ -153,25 +153,6 @@ a {
   padding: 1rem;
 }
 
-.filtros {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.filtros label {
-  display: block;
-}
-
-.filtros input,
-.filtros select {
-  display: block;
-  margin-top: .25rem;
-  padding: .4rem;
-  max-width: 100%;
-}
-
 .boton {
   padding: .4rem .7rem;
   cursor: pointer;
@@ -186,29 +167,7 @@ a {
   font-size: .85rem;
 }
 
-.producto {
-  display: flex;
-  align-items: start;
-  gap: 1.5rem;
-  padding: 1.5rem 0;
-  border-bottom: 1px solid #ddd;
-}
-
-.producto h3 {
-  margin: .3rem 0;
-  font-size: 1.1rem;
-  overflow-wrap: anywhere;
-}
-
-.foto-producto {
-  display: block;
-  width: 150px;
-  height: 140px;
-  flex-shrink: 0;
-}
-
 /* Conserva la proporción de las fotos y muestra el producto completo, sin recortarlo. */
-.foto-producto img,
 .detalle-foto img {
   width: 100%;
   height: 100%;
@@ -284,27 +243,8 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* En pantallas pequeñas, apila filtros y detalle y permite que la navegación ocupe varias filas. */
+/* En pantallas pequeñas, apila el detalle y permite que la navegación ocupe varias filas. */
 @media (max-width: 600px) {
-  .filtros {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .filtros input,
-  .filtros select {
-    width: 100%;
-  }
-
-  .foto-producto {
-    width: 100px;
-    height: 110px;
-  }
-
-  .producto {
-    gap: 1rem;
-  }
-
   .detalle {
     flex-direction: column;
   }
@@ -341,4 +281,112 @@ a {
   .contenido-cuenta {
     padding: 36px 16px;
   }
+}
+
+.catalogo {
+  --texto: #101e34;
+  --texto-secundario: #465872;
+  --borde: #dae2ed;
+  --fondo: #f5f7fa;
+  --azul: #245ee4;
+  display: flow-root;
+  min-height: calc(100svh - 67px);
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.catalogo .contenedor { max-width: 1200px; padding: 1rem clamp(1rem, 3vw, 2rem) 2.5rem; }
+.catalogo :focus-visible { outline-color: var(--azul); }
+.catalogo-encabezado { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: .9rem 1.5rem; }
+.catalogo-encabezado h1 { margin: 0; font-size: 1.875rem; line-height: 1.1; letter-spacing: -.035em; }
+.catalogo-encabezado p { margin: .35rem 0 0; color: var(--texto-secundario); font-size: .75rem; }
+
+.catalogo .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.catalogo .filtros input,
+.catalogo .filtros select,
+.catalogo .boton {
+  min-height: 2rem;
+  padding: .375rem .65rem;
+  border: 1px solid var(--borde);
+  border-radius: .5rem;
+  background: white;
+  color: var(--texto);
+  font-size: .6875rem;
+}
+.catalogo .campo-busqueda { position: relative; width: 11rem; max-width: 100%; }
+.catalogo .campo-busqueda input { width: 100%; padding-inline-start: 1.75rem; }
+.catalogo .campo-busqueda input::placeholder { color: var(--texto-secundario); }
+.catalogo .icono-busqueda {
+  position: absolute;
+  top: 50%;
+  left: .7rem;
+  width: .46rem;
+  height: .46rem;
+  transform: translateY(-65%);
+  border: 1px solid var(--texto-secundario);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.catalogo .icono-busqueda::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 85%;
+  width: .22rem;
+  height: 1px;
+  transform: rotate(45deg);
+  transform-origin: left;
+  background: var(--texto-secundario);
+}
+.catalogo .filtros select { max-width: 100%; }
+.catalogo .buscar-productos { padding-inline: 1rem; border-color: var(--azul); background: var(--azul); color: white; font-weight: 700; }
+.catalogo .buscar-productos:hover { background: #194dc7; }
+
+.catalogo-resumen { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem 1rem; margin-block: 1.125rem; }
+.catalogo .conteo-productos { margin: 0; font-size: .6875rem; font-weight: 600; }
+.catalogo .aviso-carrito { margin: 0; padding: .22rem .65rem; border-radius: 1rem; background: #dceaff; color: #174784; font-size: .625rem; }
+.catalogo .productos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; width: min(74%, 52rem); }
+.catalogo .producto { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--borde); border-radius: .7rem; background: white; }
+.catalogo .producto-imagen { position: relative; aspect-ratio: 4 / 3; border-radius: .65rem .65rem 0 0; background: #e2e8f0; }
+.catalogo .foto-producto { position: absolute; inset: 0; display: block; padding: .5rem; border-radius: inherit; color: var(--texto-secundario); font-size: .625rem; text-decoration: none; }
+.catalogo .foto-producto img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.catalogo .foto-producto:focus-visible { outline-offset: -3px; }
+.catalogo .categoria {
+  position: absolute;
+  top: .5rem;
+  left: .5rem;
+  max-width: calc(100% - 1rem);
+  padding: .14rem .4rem;
+  border-radius: .3rem;
+  background: white;
+  color: #174784;
+  font-size: .55rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.catalogo .producto-contenido { display: flex; flex: 1; flex-direction: column; padding: .8rem; }
+.catalogo .producto h2 { margin: 0; font-size: .8125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.catalogo .producto h2 a { color: inherit; text-decoration: none; }
+.catalogo .producto h2 a:hover { text-decoration: underline; }
+.catalogo .stock { display: flex; align-items: center; gap: .35rem; margin-block: .5rem; color: #19633c; font-size: .625rem; }
+.catalogo .stock.agotado { color: #8a2525; }
+.catalogo .stock::before { content: ''; flex: 0 0 .32rem; height: .32rem; border-radius: 50%; background: #158548; }
+.catalogo .stock.agotado::before { background: currentColor; }
+.catalogo .producto-compra { margin-top: auto; padding-top: .55rem; border-top: 1px solid #e8edf4; }
+.catalogo .precio { margin: 0 0 .45rem; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.catalogo .precio span { display: block; color: var(--texto-secundario); font-size: .625rem; font-weight: normal; }
+.catalogo .agregar { min-height: 1.75rem; background: var(--fondo); color: var(--texto-secundario); font-size: .625rem; }
+
+@media (max-width: 740px) {
+  .catalogo .productos { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .catalogo .filtros { width: 100%; }
+  .catalogo .campo-busqueda { width: 100%; }
+  .catalogo .filtros select { flex: 1; min-width: 0; }
+  .catalogo .productos { grid-template-columns: minmax(0, 1fr); }
 }
