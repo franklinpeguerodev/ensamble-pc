@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import '../cuenta.css'
 
-export default function Cuenta({ irAlCatalogo = false }) {
+export default function Cuenta() {
   const [registro, setRegistro] = useState(false)
   const [usuario, setUsuario] = useState(null)
   const [mensaje, setMensaje] = useState('')
@@ -23,7 +23,6 @@ export default function Cuenta({ irAlCatalogo = false }) {
         }
         if (!respuesta.ok) throw new Error()
         setUsuario((await respuesta.json()).usuario)
-        if (irAlCatalogo) window.location.replace('/catalogo')
       } catch {
         if (!controller.signal.aborted) setMensaje('No se pudo consultar la sesión.')
       } finally {
@@ -32,7 +31,7 @@ export default function Cuenta({ irAlCatalogo = false }) {
     }
     restaurar()
     return () => controller.abort()
-  }, [irAlCatalogo])
+  }, [])
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -55,7 +54,7 @@ export default function Cuenta({ irAlCatalogo = false }) {
         setMensaje('Cuenta creada. Inicia sesión con tu correo.')
       } else {
         sessionStorage.setItem('token', resultado.token)
-        setUsuario(resultado.usuario)
+        // Navega sin activar el perfil aquí para evitar el destello de «Mi cuenta» antes del catálogo.
         window.location.assign('/catalogo')
       }
     } catch {
