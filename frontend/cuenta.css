@@ -1,6 +1,378 @@
-.cuenta { max-width: 28rem; margin: 2rem auto; padding: 1rem; }
-.cuenta label { display: block; margin: 1rem 0; }
-.cuenta input, .cuenta button { box-sizing: border-box; font: inherit; border-radius: .3rem; padding: .6rem; }
-.cuenta input { display: block; width: 100%; border: 1px solid #87999e; }
-.cuenta button { cursor: pointer; background: #125849; color: white; border: 0; }
-.cuenta button:disabled { cursor: wait; opacity: .65; }
+/* Limita el ancho en escritorio y permite que la tarjeta se ajuste al espacio disponible en móvil. */
+.cuenta {
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding: 36px 32px;
+  border: 1px solid #dce1e8;
+  border-radius: 12px;
+  color: var(--grafito);
+  background: #fff;
+  /* Combina una sombra amplia y otra cercana para dar profundidad al borde de la tarjeta. */
+  box-shadow: 0 18px 40px -12px #0b0f1938, 0 5px 12px #0b0f1912;
+  text-align: center;
+}
+
+.cuenta-bienvenida {
+  display: inline-block;
+  padding: 3px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 30px;
+  background: #f8fafc;
+  font-size: 11px;
+}
+
+.cuenta h1 {
+  margin: 12px 0 6px;
+  font-size: 25px;
+  line-height: 1.3;
+  letter-spacing: -.5px;
+}
+
+.cuenta-descripcion {
+  margin: 0 auto 28px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cuenta form {
+  text-align: left;
+}
+
+.cuenta-campo {
+  margin-bottom: 19px;
+}
+
+.cuenta-campo label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cuenta-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 2px #0b0f1905;
+  color: #64748b;
+}
+
+/* Resalta todo el campo al enfocar el input o el botón de mostrar contraseña. */
+.cuenta-input:focus-within {
+  border-color: var(--azul);
+  outline: 3px solid #2563eb18;
+}
+
+.cuenta-input > svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.cuenta-input input {
+  min-width: 0;
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  color: var(--grafito);
+  background: transparent;
+  font-size: 13px;
+}
+
+.cuenta-input input::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+.cuenta-input input:disabled {
+  opacity: .6;
+}
+
+.cuenta-ver-password {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  min-height: 36px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.cuenta-ver-password:hover {
+  color: var(--grafito);
+}
+
+/* La misma base mantiene alineados los botones de iniciar sesión y crear cuenta. */
+.cuenta-boton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.cuenta-primario {
+  color: #fff;
+  background: var(--azul);
+  border-color: #1d4ed8;
+  box-shadow: 0 1px 2px #0b0f1914;
+}
+
+.cuenta-primario:hover {
+  color: #fff;
+  background: #1d4ed8;
+}
+
+.cuenta-secundario {
+  color: var(--grafito);
+  background: #fff;
+  border-color: #d1d5db;
+  box-shadow: 0 1px 2px #0b0f1905;
+}
+
+.cuenta-secundario:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.cuenta-boton:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.cuenta-separador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 23px 0 18px;
+  color: #475569;
+  font-size: 11px;
+}
+
+/* Dibuja las líneas del separador sin añadir elementos vacíos al formulario. */
+.cuenta-separador::before,
+.cuenta-separador::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #e2e8f0;
+}
+
+.cuenta-ayuda {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.cuenta-mensaje {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #334155;
+  background: #f8fafc;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* El contenido crece para dejar el pie al final de la pantalla, sin fijarlo sobre la tarjeta. */
+.pagina-perfil {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100svh - 67px);
+}
+
+.perfil-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  flex: 1;
+  padding: 64px 20px;
+}
+
+.cuenta-sesion {
+  width: 100%;
+  max-width: 400px;
+  min-width: 0;
+  padding: 26px;
+  border: 1px solid #dce1e8;
+  border-radius: 12px;
+  color: var(--grafito);
+  background: white;
+  box-shadow: 0 18px 40px -12px #0b0f1938, 0 5px 12px #0b0f1912;
+}
+
+.perfil-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.perfil-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #315fae;
+  background: #eff6ff;
+}
+
+.perfil-cabecera h1 {
+  margin: 0 0 4px;
+  font-size: 25px;
+  line-height: 1.3;
+  letter-spacing: -.4px;
+}
+
+.perfil-cabecera p {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.perfil-datos {
+  display: grid;
+  gap: 20px;
+  margin: 26px 0;
+}
+
+.perfil-dato {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.perfil-dato > svg {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  color: var(--titanio);
+}
+
+.perfil-dato > div {
+  min-width: 0;
+}
+
+.perfil-dato dt {
+  margin-bottom: 3px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+/* Permite partir nombres y correos largos para que no ensanchen la tarjeta en móvil. */
+.perfil-dato dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* La etiqueta identifica el rol; los permisos se comprueban en el backend. */
+.perfil-rol {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 20px;
+  color: #315fae;
+  background: #eff6ff;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.perfil-acciones {
+  padding-top: 24px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* El rojo distingue el cierre de sesión de las acciones principales en azul. */
+.perfil-salir {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #b91c1c;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+.perfil-salir svg {
+  width: 16px;
+  height: 16px;
+}
+
+.perfil-salir:hover {
+  background: #b91c1c;
+}
+
+.perfil-salir:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.perfil-pie {
+  padding: 14px 20px;
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Reduce los márgenes interiores para conservar espacio útil en pantallas estrechas. */
+@media (max-width: 440px) {
+  .cuenta {
+    padding: 26px 22px;
+  }
+
+  .perfil-contenido {
+    padding: 36px 16px;
+  }
+
+  .cuenta-sesion {
+    padding: 24px 22px;
+  }
+
+  .perfil-pie span {
+    display: block;
+  }
+}

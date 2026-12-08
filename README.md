@@ -2,6 +2,18 @@
 
 Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con precios en pesos dominicanos (RD$), frontend en React con Vite y backend MVC con Express y MongoDB.
 
+## Estado actual
+
+| Área | Disponible | Pendiente |
+|---|---|---|
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación | Integrar los permisos con las futuras pantallas de administración y pedidos |
+| Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo y detalle públicos con búsqueda y categorías | Conectar los botones de agregar al carrito |
+| Carrito y pedidos | Sin implementar | Carrito en localStorage, modelo Pedido, creación con total calculado en backend, descuento de stock e historial exclusivo del cliente |
+| Administración | Sin implementar | Panel de productos con fotos, listado de pedidos y cambio de estado; navegación y acceso según el rol |
+| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales | Completar integrantes, integrar la limpieza de pedidos en el seed, preparar el informe PDF y verificar el ZIP en otra computadora |
+
+La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito, los pedidos y el panel todavía no están disponibles en la interfaz.
+
 ## Arquitectura y carpetas
 
 ### Mapa del proyecto
@@ -16,10 +28,13 @@ Ensamble PC/
 │   ├── app.jsx                     Navegación entre catálogo, detalle y cuenta
 │   ├── vistas/cuenta.jsx           Registro, inicio de sesión y perfil
 │   ├── vistas/catalogo.jsx         Catálogo público y detalle de producto
+│   ├── componentes/Icono.jsx       Iconos SVG compartidos por navegación y cuenta
+│   ├── public/isotipo.svg          Icono de marca y favicon
 │   ├── app.css                     Estilos del catálogo y navegación
-│   ├── cuenta.css                  Estilos de esas pantallas
+│   ├── cuenta.css                  Estilos de login, registro y perfil
 │   ├── vite.config.js              Conexión con la API durante el desarrollo
-│   └── .env                        Puerto del frontend
+│   ├── .env.example                Plantilla del puerto del frontend
+│   └── .env                        Configuración local; no se distribuye
 │
 ├── backend/                        API en Express
 │   ├── app.js                      Arranque del servidor y conexión a MongoDB
@@ -32,9 +47,10 @@ Ensamble PC/
 │   ├── controllers/productos.js    CRUD, búsqueda y categorías
 │   ├── routes/productos.js         API pública y escrituras administrativas
 │   ├── middlewares/imagen.js       Recepción y validación de fotos con multer
-│   ├── uploads/                   Fotos locales incluidas en el ZIP
+│   ├── uploads/                    Fotos locales incluidas en el ZIP
 │   ├── seed.js                     Cuentas y seis productos de prueba
-│   └── .env                        Puerto, conexión a MongoDB y ajustes de sesión
+│   ├── .env.example                Plantilla de conexión, puerto y ajustes de sesión
+│   └── .env                        Configuración local; no se distribuye
 │
 └── .github/
     └── PULL_REQUEST_TEMPLATE.md    Plantilla para los pull requests
@@ -48,6 +64,8 @@ Ensamble PC/
 | Productos y catálogo | Asignado a Alexa Greilenny Bello Guzman 2025-1976 | CRUD, fotos, búsqueda, categorías, catálogo y detalle |
 | Carrito y pedidos | Integrante por definir | Carrito en localStorage, checkout con sesión, stock, total e historial |
 | Administración y documentación | Integrante por definir | Panel, cambios de estado, integración del seed, README e informe |
+
+Antes de entregar, sustituye los dos campos **Integrante por definir** por los nombres y matrículas correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
 
 ## Manera de trabajo
 
@@ -119,7 +137,7 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
 
 1. En la ventana de `backend`, escribe `npm run dev` y pulsa **Enter**. Espera a que aparezca **Tienda disponible en** seguido de la dirección del servidor.
 2. En la ventana de `frontend`, escribe `npm run dev` y pulsa **Enter**. Abre en tu navegador la dirección que aparece junto a **Local**. Mantén las dos ventanas abiertas mientras pruebas la tienda.
-3. La primera vista es **Iniciar sesión**. Introduce el correo y la contraseña del cliente de la tabla y pulsa **Iniciar sesión**: se abrirá el catálogo. Entra a **Mi cuenta** para ver tu nombre o cerrar sesión y probar la cuenta de administrador. El catálogo también se puede abrir directamente en `/catalogo` sin sesión; el login inicial no restringe su lectura pública.
+3. La tienda abre directamente el catálogo público en `/catalogo`, sin pedir iniciar sesión. Para probar el acceso, entra a **Mi cuenta**, introduce el correo y la contraseña del cliente de la tabla y pulsa **Iniciar sesión**: volverás al catálogo. Entra de nuevo a **Mi cuenta** para ver tu nombre o cerrar sesión y probar la cuenta de administrador.
 
 
 | Rol de prueba | Correo | Contraseña de prueba |
@@ -128,6 +146,17 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
 | cliente | cliente@tienda.test | ClienteDemo123 |
 
 La próxima vez, abre una ventana de comandos en cada carpeta como se explicó arriba y repite solo los pasos de **Abrir la tienda y probar el acceso**.
+
+### Probar registro, login y perfil
+
+1. Sin sesión, abre **Mi cuenta** y pulsa **Crear cuenta**. Introduce tu nombre, un correo que no esté registrado y una contraseña de al menos 8 caracteres y hasta 72 bytes. El botón del ojo permite mostrar u ocultar la contraseña.
+2. Envía el formulario. Debe aparecer **Cuenta creada. Inicia sesión con tu correo.** y volver al formulario de login; el registro crea un cliente y no inicia sesión automáticamente.
+3. Inicia sesión con ese mismo correo y contraseña. Debe abrirse `/catalogo` directamente, sin mostrar primero el perfil.
+4. Entra de nuevo a **Mi cuenta**: debe mostrar tu nombre completo, correo y rol **Cliente**. Recarga esa dirección para comprobar que la sesión se recupera desde el backend.
+5. Pulsa **Cerrar sesión**. Debe volver el formulario de acceso. Recarga **Mi cuenta** para comprobar que el perfil ya no aparece; el catálogo debe seguir disponible sin sesión.
+6. Comprueba los errores: un correo duplicado se rechaza en el registro y una contraseña incorrecta muestra **Correo o contraseña incorrectos.** en el login. Los campos obligatorios y el formato del correo se validan en el formulario; el backend también valida los datos.
+
+Para comprobar los roles, repite el acceso con las cuentas de prueba. El perfil debe mostrar **Administrador** para el admin y **Cliente** para el cliente. El panel administrativo sigue pendiente; sus permisos de escritura de productos ya se aplican en la API.
 
 ## Rutas y endpoints de la API
 
@@ -140,7 +169,7 @@ Para probar un endpoint, añade la ruta a la dirección que muestra el backend a
 | `GET /auth/sesion` | Encabezado `Authorization: Bearer <token>` con el token recibido al iniciar sesión | 200 con usuario. 401 por sesión inválida o vencida |
 | `POST /auth/logout` | Encabezado `Authorization: Bearer <token>` con el token de la sesión actual | 204 al revocar la sesión actual. 401 si ya terminó o el token es inválido |
 
-El perfil público contiene id, nombre, email y rol. Los errores incluyen mensaje. El navegador guarda el token de sesión en sessionStorage bajo token. Al cerrar sesión, el backend revoca la sesión actual y el navegador elimina esa clave. Las sesiones de otros dispositivos siguen activas.
+Los datos del usuario devueltos por la API contienen `id`, `nombre`, `email` y `rol`; nunca incluyen la contraseña ni su hash. Consultar el perfil mediante `GET /auth/sesion` exige un token válido. Los errores incluyen `mensaje`. El navegador guarda el token en `sessionStorage`, bajo la clave `token`, como almacenamiento por pestaña. Al cerrar sesión, el backend revoca la sesión actual y el navegador elimina esa clave. Las sesiones de otros dispositivos siguen activas.
 
 Cada login crea un documento en la colección `sesiones`, con el usuario, las fechas de creación y vencimiento y la fecha de revocación. El JWT contiene el identificador del usuario en `sub` y el de la sesión en `jti`. Las rutas protegidas comprueban la firma, el vencimiento y el estado de la sesión en MongoDB. Un índice TTL elimina las sesiones vencidas en segundo plano.
 
@@ -192,7 +221,7 @@ El archivo debe ir en el campo **`imagen`** de `multipart/form-data`. Se permite
 
 Editar sin archivo conserva la foto. Si se reemplaza o elimina un producto, se elimina su archivo generado por la API; las fotos `seed-*` se conservan para poder repetir el seed y distribuir el ZIP. Una solicitud inválida no deja una foto guardada. Conserva `backend/uploads/` junto con la base de datos para no perder las fotos; un despliegue futuro necesitará disco persistente.
 
-Las seis fotografías de prueba ya están incluidas en `backend/uploads/` y **`npm run seed` no requiere internet**. Se mantienen los originales sin modificaciones, salvo el nombre local. Sus fuentes y atribuciones son:
+Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`npm run seed` no descarga imágenes**. El seed necesita acceso a la base de datos configurada: si usas MongoDB Atlas, requiere conexión a internet. Se mantienen los originales sin modificaciones, salvo el nombre local. Sus fuentes y atribuciones son:
 
 | Archivo | Autor y fuente | Licencia |
 |---|---|---|
@@ -207,7 +236,7 @@ La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; vé
 
 ### Datos para integrar el futuro panel y checkout
 
-El panel no forma parte de este cambio. Puede consumir los cinco endpoints y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
+El panel está pendiente de implementación. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
 
 ```js
 // formulario es el elemento <form> del futuro panel.
@@ -231,11 +260,11 @@ Carrito y pedidos quedan a cargo de su responsable: **no se implementa almacenam
 ### Probar catálogo y detalle
 
 1. Sigue la instalación local y `npm run seed` descritos arriba. Para MongoDB local puedes usar una base exclusiva como `mongodb://127.0.0.1:27017/ensamble_pc_pruebas`. Completa la conexión y `JWT_SECRET` en tu `.env`; no lo subas a Git.
-2. Arranca backend y frontend con `npm run dev` en sus respectivas carpetas. En la raíz `/` verás el login. Inicia sesión para entrar al catálogo, o abre `/catalogo` directamente sin sesión. Debes ver un listado básico de seis productos con foto, nombre, precio RD$, categoría y stock, sin banner ni logo.
+2. Arranca backend y frontend con `npm run dev` en sus respectivas carpetas. Abre la raíz `/`: la URL debe pasar a `/catalogo` y mostrar los seis productos sin pedir iniciar sesión. También puedes abrir `/catalogo` directamente. Debes ver la cabecera con la marca, los enlaces **Catálogo** y **Mi cuenta**, y el listado con foto, nombre, precio RD$, categoría y stock.
 3. Escribe `SSD`, selecciona `Almacenamiento` y pulsa **Buscar**: aparecen dos resultados. Cambia a `Accesorios` y pulsa **Buscar**: aparece el estado vacío. Usa **Limpiar** para volver a los seis productos.
 4. Pulsa el nombre o la fotografía de un producto: `/catalogo/<id>` muestra foto, descripción, precio y stock. Recarga esa dirección y `/catalogo` directamente; deben seguir funcionando. Entra en **Mi cuenta** y vuelve con **Catálogo**. El usuario cliente solo consulta productos; crear, editar y borrar requieren admin en la API. Las pantallas de administración corresponden a otro módulo.
 5. Para probar agotados, usa la API con admin y cambia `stock` a `0`; al recargar el detalle, el botón debe indicar **Agotado**. El resto muestra el aviso de carrito pendiente. Vuelve a ejecutar el seed para restaurar los datos de prueba.
-6. Con el catálogo abierto, detén el backend y pulsa **Buscar**: debe aparecer un error con **Reintentar**. Arráncalo otra vez y reintenta. Durante las peticiones se muestra el estado de carga.
+6. Con el catálogo abierto, detén el backend, cambia el texto de búsqueda por uno diferente y pulsa **Buscar**, o recarga la página: debe aparecer un error con **Reintentar**. Pulsar **Buscar** con los mismos filtros no genera otra consulta. Arranca el backend de nuevo y pulsa **Reintentar**. Durante las peticiones se muestra el estado de carga.
 7. Desde frontend ejecuta `npm run build`. Después, el backend sirve `frontend/dist` con el mismo origen para interfaz y API. Comprueba también las direcciones directas `/catalogo`, `/catalogo/<id>` y `/cuenta` desde el puerto del backend. `vite preview` no configura proxy de API: para verificar la compilación completa usa el backend.
 
-La interfaz usa `/` como entrada al login, `/catalogo` para el listado y `/cuenta` para gestionar la sesión; `/productos` pertenece solo a la API. Después del login se abre `/catalogo`. Una sesión válida al entrar en `/` también lleva al catálogo; `/cuenta` conserva acceso al perfil y cierre de sesión. Las vistas React están dentro de `frontend/vistas/` para que Vite no confunda las URLs de interfaz con módulos JSX de igual nombre. Los estilos de cuenta están acotados a `.cuenta`.
+La interfaz usa `/` como entrada al catálogo público, `/catalogo` para el listado, `/catalogo/<id>` para el detalle y `/cuenta` para registro, login, perfil y cierre de sesión. La entrada desde `/` cambia la URL sin recargar ni añadir un paso al historial y conserva los parámetros de búsqueda y el ancla. Después del login también se abre `/catalogo`; el perfil se consulta desde **Mi cuenta**. `/productos` pertenece solo a la API. Las vistas React están en `frontend/vistas/`, separadas de las URLs de navegación, y los iconos compartidos en `frontend/componentes/`. `app.css` define los estilos generales, del catálogo y de la cabecera; `cuenta.css` define los formularios y el perfil, con clases `.cuenta`, `.cuenta-*`, `.pagina-perfil` y `.perfil-*`.
