@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 
+// Reutiliza el formato dominicano para que catálogo y detalle presenten los precios igual.
 const formato = new Intl.NumberFormat('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const precio = valor => 'RD$ ' + formato.format(valor)
 
+// Comparte la carga, los errores y los reintentos entre el listado y el detalle.
 function useConsulta(url) {
   const [estado, setEstado] = useState({ url: '', datos: null, error: '', cargando: true })
+  // Cambiar el intento permite repetir una consulta aunque su URL siga siendo la misma.
   const [intento, setIntento] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     setEstado({ url, datos: null, error: '', cargando: true })
     async function consultar() {
       try {
+        // La lectura de productos es pública: estas peticiones no necesitan un token.
         const respuesta = await fetch(url, { signal: controller.signal })
         const datos = await respuesta.json()
         if (!respuesta.ok) throw new Error(datos.mensaje || 'No se pudo consultar el catálogo.')
@@ -21,6 +25,7 @@ function useConsulta(url) {
       }
     }
     consultar()
+    // Descarta la petición anterior al cambiar de filtro o abandonar la vista.
     return () => controller.abort()
   }, [url, intento])
   // No mostrar resultados de la consulta anterior mientras cambia la URL.
@@ -28,6 +33,7 @@ function useConsulta(url) {
 }
 
 function Foto({ producto, grande = false }) {
+  // Sustituye las fotos que fallen y prioriza la imagen principal del detalle sobre las del listado.
   const [fallo, setFallo] = useState(false)
   return fallo ? <div className="foto-faltante" role="img" aria-label={`Foto no disponible de ${producto.nombre}`}>Foto no disponible</div> : (
     <img src={producto.imagen} alt={producto.nombre} loading={grande ? 'eager' : 'lazy'} onError={() => setFallo(true)} />
@@ -48,14 +54,17 @@ function ErrorConsulta({ mensaje, reintentar }) {
 }
 
 export function Catalogo() {
+  // Recupera los filtros de la URL para conservar la búsqueda al recargar o compartir el enlace.
   const parametros = new URLSearchParams(window.location.search)
   const [buscar, setBuscar] = useState(() => parametros.get('buscar') || '')
   const [categoria, setCategoria] = useState(() => parametros.get('categoria') || '')
+  // Separa lo escrito de lo aplicado para consultar solo cuando se pulsa Buscar.
   const [filtros, setFiltros] = useState(() => ({ buscar, categoria }))
   const [categorias, setCategorias] = useState([])
   const query = new URLSearchParams(Object.entries(filtros).filter(([, valor]) => valor))
   const { datos, error, cargando, reintentar } = useConsulta('/productos' + (query.size ? '?' + query : ''))
   useEffect(() => {
+    // Conserva las opciones disponibles mientras se carga la siguiente búsqueda.
     if (datos) setCategorias(datos.categorias)
   }, [datos])
 
@@ -64,6 +73,7 @@ export function Catalogo() {
     const nuevos = { buscar: buscar.trim(), categoria }
     setFiltros(nuevos)
     const query = new URLSearchParams(Object.entries(nuevos).filter(([, valor]) => valor))
+    // Actualiza el enlace sin recargar la página ni añadir un paso por cada búsqueda al historial.
     window.history.replaceState(null, '', '/catalogo' + (query.size ? '?' + query : ''))
   }
 
@@ -114,6 +124,7 @@ export function Catalogo() {
 }
 
 export function Detalle({ id }) {
+  // Consulta el producto por su identificador para permitir abrir el detalle desde un enlace directo.
   const { datos, cargando, error, reintentar } = useConsulta('/productos/' + encodeURIComponent(id))
   const producto = datos?.producto
   return <main className="contenedor">
