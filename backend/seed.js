@@ -3,6 +3,7 @@ const mongoose = require('mongoose')
 const Usuario = require('./models/Usuario')
 const Sesion = require('./models/Sesion')
 const Producto = require('./models/Producto')
+const Pedido = require('./models/Pedido')
 const { access } = require('node:fs/promises')
 const path = require('node:path')
 
@@ -34,6 +35,8 @@ async function sembrar() {
   await mongoose.connect(process.env.MONGODB_URI)
   await Usuario.init()
   await Producto.init()
+  // Los pedidos se eliminan antes que las cuentas y los productos a los que pertenecen.
+  await Pedido.deleteMany({})
   await Sesion.deleteMany({})
   await Usuario.deleteMany({})
   await Usuario.create([
@@ -42,6 +45,7 @@ async function sembrar() {
   ])
   await Producto.deleteMany({})
   await Producto.create(productos)
+  console.log('Pedidos de prueba eliminados.')
   console.log('Cuentas de prueba creadas.')
   console.log('Seis productos de prueba creados con fotos locales.')
 }

@@ -12,7 +12,8 @@
 }
 
 .en-carrito {
-  margin-left: .75rem;
+  display: block;
+  margin-top: .5rem;
   font-size: .85rem;
   color: #555;
 }
