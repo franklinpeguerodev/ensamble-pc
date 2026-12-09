@@ -48,8 +48,8 @@ function Agregar({ stock }) {
   </button>
 }
 
-function ErrorConsulta({ mensaje, reintentar }) {
-  return <div className="estado" role="alert"><h2>No pudimos cargar los productos</h2><p>{mensaje}</p>
+function ErrorConsulta({ mensaje, reintentar, titulo = 'No pudimos cargar los productos' }) {
+  return <div className="estado" role="alert"><h2>{titulo}</h2><p>{mensaje}</p>
     <button className="boton" onClick={reintentar}>Reintentar</button></div>
 }
 
@@ -147,22 +147,39 @@ export function Detalle({ id }) {
   // Consulta el producto por su identificador para permitir abrir el detalle desde un enlace directo.
   const { datos, cargando, error, reintentar } = useConsulta('/productos/' + encodeURIComponent(id))
   const producto = datos?.producto
-  return <main className="contenedor">
-    <a className="volver" href="/catalogo">← Volver al catálogo</a>
-    {cargando ? <p className="estado" role="status">Cargando producto…</p> : error ? <ErrorConsulta mensaje={error} reintentar={reintentar} /> : (
-      <article className="detalle">
-        <div className="detalle-foto"><Foto key={producto.imagen} producto={producto} grande /></div>
-        <div className="detalle-contenido">
-          <span className="categoria">{producto.categoria}</span>
-          <h1>{producto.nombre}</h1>
-          <p className="precio">{precio(producto.precio)}</p>
-          <p className={'stock' + (producto.stock === 0 ? ' agotado' : '')}>{producto.stock > 0 ? `En stock · ${producto.stock} unidades disponibles` : 'Agotado · Sin existencias'}</p>
-          <h2>Acerca de este producto</h2>
-          <p className="descripcion">{producto.descripcion}</p>
-          <Agregar stock={producto.stock} />
-          <p className="aviso-carrito">{producto.stock === 0 ? 'Este producto no está disponible para compra.' : 'Agregar estará disponible al integrar el módulo de carrito.'}</p>
-        </div>
-      </article>
-    )}
-  </main>
+  return (
+    <div className="pagina-detalle">
+      <main className="detalle-pagina">
+        <a className="volver" href="/catalogo"><span aria-hidden="true">←</span>Volver al catálogo</a>
+        {cargando ? <p className="estado" role="status">Cargando producto…</p> : error || !producto ? (
+          <ErrorConsulta titulo="No pudimos cargar el producto" mensaje={error || 'No encontramos este producto.'} reintentar={reintentar} />
+        ) : (
+          <article className="detalle" aria-labelledby="titulo-detalle">
+            <div className="detalle-foto"><Foto key={producto.imagen} producto={producto} grande /></div>
+            <div className="detalle-contenido">
+              <span className="categoria">{producto.categoria}</span>
+              <h1 id="titulo-detalle">{producto.nombre}</h1>
+              <div className="detalle-precio">
+                <p className="precio"><span>Precio</span>{precio(producto.precio)}</p>
+                <p className={'stock' + (producto.stock === 0 ? ' agotado' : '')}>
+                  {producto.stock > 0 ? `En stock · ${producto.stock} ${producto.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}` : 'Agotado · Sin existencias'}
+                </p>
+              </div>
+              <section className="detalle-descripcion" aria-labelledby="titulo-descripcion">
+                <h2 id="titulo-descripcion">Acerca de este producto</h2>
+                <p className="descripcion">{producto.descripcion}</p>
+              </section>
+              <div className="detalle-acciones">
+                <Agregar stock={producto.stock} />
+                <p className="aviso-carrito">{producto.stock === 0 ? 'Este producto no está disponible para compra.' : 'Agregar estará disponible al integrar el módulo de carrito.'}</p>
+              </div>
+            </div>
+          </article>
+        )}
+      </main>
+      <footer className="detalle-pie">
+        Ensamble PC © {new Date().getFullYear()} · Tienda en línea de componentes y accesorios · República Dominicana · Precios en RD$
+      </footer>
+    </div>
+  )
 }
