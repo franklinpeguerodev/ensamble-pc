@@ -5,40 +5,47 @@ const ESTADOS = { pendiente: 'Pendiente', enviado: 'Enviado', entregado: 'Entreg
 
 export default function Pedidos() {
   const hayToken = Boolean(sessionStorage.getItem('token'))
-  const [estado, setEstado] = useState({ cargando: hayToken, pedidos: [], error: '', sinSesion: !hayToken })
+  const [estado, setEstado] = useState({ cargando: true, pedidos: [], error: '' })
 
   useEffect(() => {
     const token = sessionStorage.getItem('token')
-    if (!token) return
+    if (!token) {
+      window.location.replace('/cuenta')
+      return
+    }
     const controller = new AbortController()
     async function cargar() {
       try {
         // El servidor devuelve solo los pedidos de la cuenta que presenta el token.
         const respuesta = await fetch('/pedidos', { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal })
-        const datos = await respuesta.json()
+        if (controller.signal.aborted) return
         if (respuesta.status === 401) {
           sessionStorage.removeItem('token')
-          setEstado({ cargando: false, pedidos: [], error: 'Tu sesión venció. Inicia sesión de nuevo.', sinSesion: true })
-        } else if (!respuesta.ok) {
-          setEstado({ cargando: false, pedidos: [], error: datos.mensaje || 'No se pudo cargar tu historial.', sinSesion: false })
+          window.location.replace('/cuenta')
+          return
+        }
+        const datos = await respuesta.json()
+        if (!respuesta.ok) {
+          setEstado({ cargando: false, pedidos: [], error: datos.mensaje || 'No se pudo cargar tu historial.' })
         } else {
-          setEstado({ cargando: false, pedidos: datos.pedidos, error: '', sinSesion: false })
+          setEstado({ cargando: false, pedidos: datos.pedidos, error: '' })
         }
       } catch {
-        if (!controller.signal.aborted) setEstado({ cargando: false, pedidos: [], error: 'No se pudo conectar con la tienda. Inténtalo de nuevo.', sinSesion: false })
+        if (!controller.signal.aborted) setEstado({ cargando: false, pedidos: [], error: 'No se pudo conectar con la tienda. Inténtalo de nuevo.' })
       }
     }
     cargar()
     return () => controller.abort()
   }, [])
 
-  const { cargando, pedidos, error, sinSesion } = estado
+  // Espera la redirección sin mostrar el historial a quien no tiene una sesión.
+  if (!hayToken) return null
+
+  const { cargando, pedidos, error } = estado
   return (
     <main className="contenedor">
       <h1>Mis pedidos</h1>
-      {sinSesion ? (
-        <div className="estado"><p>{error || 'Inicia sesión para ver tu historial de pedidos.'}</p><a href="/cuenta">Ir a mi cuenta</a></div>
-      ) : cargando ? <p className="estado" role="status">Cargando pedidos…</p>
+      {cargando ? <p className="estado" role="status">Cargando pedidos…</p>
         : error ? <p className="estado" role="alert">{error}</p>
         : !pedidos.length ? <div className="estado"><h2>Aún no tienes pedidos</h2><a href="/catalogo">Ir al catálogo</a></div>
         : pedidos.map(p => (
