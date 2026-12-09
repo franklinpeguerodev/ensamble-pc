@@ -6,5 +6,5 @@ const admin = require('../controllers/admin')
 router.use(autenticar, exigirRol('admin'))
 
 router.get('/pedidos', admin.listarPedidos)
-
+router.patch('/pedidos/:id', admin.actualizarEstado)
 module.exports = router
