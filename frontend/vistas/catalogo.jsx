@@ -35,7 +35,7 @@ function useConsulta(url) {
 function Foto({ producto, grande = false }) {
   // Sustituye las fotos que fallen y prioriza la imagen principal del detalle sobre las del listado.
   const [fallo, setFallo] = useState(false)
-  return fallo ? <div className="foto-faltante" role="img" aria-label={`Foto no disponible de ${producto.nombre}`}>Foto no disponible</div> : (
+  return fallo || !producto.imagen ? <div className="foto-faltante" role="img" aria-label={`Foto no disponible de ${producto.nombre}`}>Foto no disponible</div> : (
     <img src={producto.imagen} alt={producto.nombre} loading={grande ? 'eager' : 'lazy'} onError={() => setFallo(true)} />
   )
 }
@@ -85,34 +85,54 @@ export function Catalogo() {
   }
 
   return (
-    <main className="contenedor catalogo">
-      <section aria-labelledby="titulo-productos">
-        <h1 id="titulo-productos">Catálogo</h1>
-        <form className="filtros" onSubmit={filtrar} role="search" aria-label="Buscar productos">
-          <label>Buscar por nombre<input type="search" name="buscar" placeholder="Ej. memoria, SSD, teclado…"
-            maxLength={120} value={buscar} onChange={e => setBuscar(e.target.value)} /></label>
-          <label>Categoría<select name="categoria" value={categoria} onChange={e => setCategoria(e.target.value)}>
-            <option value="">Todas las categorías</option>
-            {[...new Set([...categorias, ...(categoria ? [categoria] : [])])].map(c => <option key={c}>{c}</option>)}
-          </select></label>
-          <button className="boton" type="submit">Buscar</button>
-          {(filtros.buscar || filtros.categoria) && <button className="boton secundario" type="button" onClick={limpiar}>Limpiar</button>}
-        </form>
-        {!cargando && !error && <p role="status">{datos.productos.length} {datos.productos.length === 1 ? 'producto' : 'productos'}</p>}
-        <p className="aviso-carrito">Puedes explorar los productos. Agregar al carrito estará disponible al integrar el módulo de carrito.</p>
-        {cargando ? <p className="estado" role="status">Cargando productos…</p> : error ? <ErrorConsulta mensaje={error} reintentar={reintentar} /> :
-          !datos.productos.length ? <div className="estado"><h3>No encontramos productos</h3><p>Prueba otro nombre o cambia la categoría.</p>
+    <main className="catalogo">
+      <section className="contenedor" aria-labelledby="titulo-productos">
+        <header className="catalogo-encabezado">
+          <div>
+            <h1 id="titulo-productos">Catálogo</h1>
+            <p>Encuentra componentes y accesorios para tu próximo equipo.</p>
+          </div>
+          <form className="filtros" onSubmit={filtrar} role="search" aria-label="Buscar productos">
+            <div className="campo-busqueda">
+              <span className="icono-busqueda" aria-hidden="true" />
+              <input type="search" name="buscar" aria-label="Buscar por nombre" placeholder="Ej. memoria, SSD, teclado"
+                maxLength={120} value={buscar} onChange={e => setBuscar(e.target.value)} />
+            </div>
+            <select name="categoria" aria-label="Categoría" value={categoria} onChange={e => setCategoria(e.target.value)}>
+              <option value="">Todas las categorías</option>
+              {[...new Set([...categorias, ...(categoria ? [categoria] : [])])].map(c => <option key={c}>{c}</option>)}
+            </select>
+            <button className="boton buscar-productos" type="submit">Buscar</button>
+            {(filtros.buscar || filtros.categoria) && <button className="boton secundario" type="button" onClick={limpiar}>Limpiar</button>}
+          </form>
+        </header>
+        <div className="catalogo-resumen">
+          <p className="conteo-productos" role="status">
+            {!cargando && !error && `${datos.productos.length} ${datos.productos.length === 1 ? 'producto' : 'productos'}`}
+          </p>
+          <p className="aviso-carrito">Agregar al carrito estará disponible al integrar el módulo de carrito.</p>
+        </div>
+        {cargando ? <p className="estado" role="status">Cargando productos.</p> : error ? <ErrorConsulta mensaje={error} reintentar={reintentar} /> :
+          !datos.productos.length ? <div className="estado"><h2>No encontramos productos</h2><p>Prueba otro nombre o cambia la categoría.</p>
             <button className="boton secundario" onClick={limpiar}>Ver todos los productos</button></div> : (
             <div className="productos">
               {datos.productos.map(producto => (
                 <article className="producto" key={producto._id}>
-                  <a className="foto-producto" href={'/catalogo/' + producto._id} aria-label={`Ver detalle de ${producto.nombre}`}><Foto producto={producto} /></a>
-                  <div>
+                  <div className="producto-imagen">
+                    <a className="foto-producto" href={'/catalogo/' + producto._id} aria-label={`Ver detalle de ${producto.nombre}`}>
+                      <Foto key={producto.imagen} producto={producto} />
+                    </a>
                     <span className="categoria">{producto.categoria}</span>
-                    <h3><a href={'/catalogo/' + producto._id}>{producto.nombre}</a></h3>
-                    <p className="precio">{precio(producto.precio)}</p>
-                    <p className={'stock' + (producto.stock === 0 ? ' agotado' : '')}>{producto.stock > 0 ? `${producto.stock} disponibles` : 'Sin existencias'}</p>
-                    <Agregar stock={producto.stock} />
+                  </div>
+                  <div className="producto-contenido">
+                    <h2><a href={'/catalogo/' + producto._id}>{producto.nombre}</a></h2>
+                    <p className={'stock' + (producto.stock === 0 ? ' agotado' : '')}>
+                      {producto.stock > 0 ? `${producto.stock} ${producto.stock === 1 ? 'disponible' : 'disponibles'}` : 'Sin existencias'}
+                    </p>
+                    <div className="producto-compra">
+                      <p className="precio"><span>Precio</span>{precio(producto.precio)}</p>
+                      <Agregar stock={producto.stock} />
+                    </div>
                   </div>
                 </article>
               ))}
