@@ -115,7 +115,7 @@ a {
 
 .enlace-catalogo,
 .enlace-cuenta {
-  font-size: 13px;
+  font-size: 1rem;
 }
 
 .enlace-cuenta {
@@ -126,8 +126,8 @@ a {
 }
 
 .enlace-cuenta svg {
-  width: 15px;
-  height: 15px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 /* Centra el formulario en el espacio disponible, descontando los 67 px de la cabecera. */
@@ -425,7 +425,7 @@ a {
 
   .enlace-catalogo,
   .enlace-cuenta {
-    font-size: 12px;
+    font-size: .875rem;
   }
 
   .contenido-cuenta {
