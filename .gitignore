@@ -1,5 +1,7 @@
 # Dependencias que npm instala en el backend y el frontend.
 node_modules/
+# Las dependencias se reproducen con npm; tampoco se distribuyen comprimidas.
+node_modules.rar
 # Configuración local de cada aplicación, que puede incluir claves privadas.
 .env
 # Archivos que Vite genera al compilar el frontend.
