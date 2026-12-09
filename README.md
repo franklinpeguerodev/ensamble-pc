@@ -284,6 +284,8 @@ La interfaz usa `/` como entrada al catálogo público, `/catalogo` para el list
 
 La interfaz usa `/carrito` para editar cantidades y finalizar la compra y `/mis-pedidos` para consultar el historial. `/pedidos` pertenece exclusivamente a la API. Vite reenvía las solicitudes de esa API al backend durante el desarrollo.
 
+`/mis-pedidos` es una pantalla protegida: si no hay token de sesión, redirige automáticamente a `/cuenta` para iniciar sesión, sin consultar pedidos. Si el backend devuelve 401 por una sesión inválida, vencida o revocada, elimina el token y también redirige a `/cuenta`. La redirección reemplaza la entrada del historial del navegador para que **Atrás** no vuelva inmediatamente a la pantalla protegida. Un error de permisos (403) o de conexión muestra su mensaje sin cerrar la sesión.
+
 | Método y ruta | Entrada | Respuesta |
 |---|---|---|
 | `POST /pedidos` | Token de cliente y JSON `{ "items": [{ "producto": "<id>", "cantidad": 2 }] }` | 201 con `pedido`; 400 por datos inválidos; 409 por productos inexistentes o stock insuficiente |
