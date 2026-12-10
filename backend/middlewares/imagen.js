@@ -2,6 +2,8 @@ const multer = require('multer')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { mkdir, writeFile, unlink } = require('node:fs/promises')
+const Pedido = require('../models/Pedido')
+const Producto = require('../models/Producto')
 
 const carpeta = path.join(__dirname, '../uploads')
 const tipos = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -41,6 +43,9 @@ async function borrarImagen(ruta) {
   // Solo se borran archivos creados por la API; las fotos del seed viajan en el ZIP.
   if (!/^\/uploads\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.(jpg|png|webp)$/.test(ruta)) return
   try {
+    // Los pedidos guardan la ruta original, aunque después cambie o se elimine el producto.
+    // Si la consulta falla, el catch conserva el archivo antes que romper el historial.
+    if (await Pedido.exists({ 'items.imagen': ruta }) || await Producto.exists({ imagen: ruta })) return
     await unlink(path.join(carpeta, path.basename(ruta)))
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('No se pudo eliminar una imagen:', error.message)
