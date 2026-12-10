@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './admin.css'
+import AdminProductos from './adminProductos.jsx'
 
 const estados = [
   'pendiente',
@@ -220,7 +221,10 @@ export default function Admin() {
             </tbody>
           </table>
         </div>
-      </section>
+       </section>
+
+      <AdminProductos />
+
     </main>
   )
 }
