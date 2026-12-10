@@ -6,8 +6,7 @@ import { peticionProtegida } from '../autenticacion.js'
 const estados = [
   'pendiente',
   'enviado',
-  'entregado',
-  'cancelado'
+  'entregado'
 ]
 
 export default function Admin() {
@@ -102,9 +101,7 @@ export default function Admin() {
     return () => controller.abort()
   }, [])
 
-  const ingresos = pedidos
-    .filter(p => p.estado !== 'cancelado')
-    .reduce((total, p) => total + p.total, 0)
+  const ingresos = pedidos.reduce((total, p) => total + p.total, 0)
 
   const pendientes = pedidos.filter(
     p => p.estado === 'pendiente'
@@ -150,7 +147,7 @@ export default function Admin() {
         </article>
 
         <article>
-          <p>Importe de pedidos activos</p>
+          <p>Importe de pedidos</p>
           <strong>RD$ {ingresos.toLocaleString('es-DO')}</strong>
         </article>
       </section>
