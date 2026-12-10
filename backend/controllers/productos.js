@@ -3,6 +3,8 @@ const Producto = require('../models/Producto')
 const { guardarImagen, borrarImagen, invalida } = require('../middlewares/imagen')
 
 const escapar = texto => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// El precio se guarda en centavos exactos: mínimo 0.01 y como máximo dos decimales.
+const precioValido = numero => numero >= 0.01 && Math.abs(numero * 100 - Math.round(numero * 100)) < 1e-6
 
 async function listar(req, res) {
   const filtro = {}
@@ -45,8 +47,8 @@ function datosProducto(req, crear) {
       const numerico = typeof valor === 'number' || (req.is('multipart/form-data') &&
         typeof valor === 'string' && /^\d+(\.\d+)?$/.test(valor))
       const numero = numerico ? Number(valor) : NaN
-      if (!Number.isFinite(numero) || (campo === 'precio' ? numero <= 0 : !Number.isSafeInteger(numero) || numero < 0)) {
-        throw invalida('El precio debe ser mayor que cero y el stock un entero no negativo.')
+      if (!Number.isFinite(numero) || (campo === 'precio' ? !precioValido(numero) : !Number.isSafeInteger(numero) || numero < 0)) {
+        throw invalida('El precio debe ser de al menos 0.01 con máximo dos decimales, y el stock un entero no negativo.')
       }
       datos[campo] = numero
     } else {

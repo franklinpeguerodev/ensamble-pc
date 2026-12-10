@@ -47,6 +47,11 @@ function autenticar(t, rol = 'cliente', usuario = cliente) {
 }
 
 function inventario(t, existencias = [5, 3]) {
+  // Simula MongoDB sin replica set para comprobar la reserva y devolución de stock sin conectarse.
+  t.mock.method(mongoose, 'startSession', async () => ({
+    withTransaction: async () => { throw new Error('Transaction numbers are only allowed on a replica set member or mongos') },
+    endSession: async () => {}
+  }))
   const productos = [
     { _id: productoA, nombre: 'Producto A', precio: 10.15, stock: existencias[0], imagen: '/uploads/seed-memoria.jpg' },
     { _id: productoB, nombre: 'Producto B', precio: 20.10, stock: existencias[1], imagen: '/uploads/seed-mouse.jpg' }
@@ -55,24 +60,18 @@ function inventario(t, existencias = [5, 3]) {
   t.mock.method(Producto, 'find', filtro => ({ lean: async () => productos.filter(p => filtro._id.$in.includes(p._id)) }))
   t.mock.method(Producto, 'updateOne', async (filtro, cambio) => {
     const disponible = stock.get(filtro._id)
-    if (disponible < filtro.stock.$gte) return { modifiedCount: 0 }
+    if (filtro.stock && disponible < filtro.stock.$gte) return { modifiedCount: 0 }
     stock.set(filtro._id, disponible + cambio.$inc.stock)
     return { modifiedCount: 1 }
-  })
-  t.mock.method(Producto, 'bulkWrite', async operaciones => {
-    for (const { updateOne } of operaciones) {
-      const id = updateOne.filter._id
-      stock.set(id, stock.get(id) + updateOne.update.$inc.stock)
-    }
   })
   return stock
 }
 
 function crearPedido(t) {
-  return t.mock.method(Pedido, 'create', async datos => {
+  return t.mock.method(Pedido, 'create', async ([datos]) => {
     const pedido = new Pedido({ ...datos, _id: pedidoId })
     assert.equal(pedido.validateSync(), undefined)
-    return pedido
+    return [pedido]
   })
 }
 
@@ -82,7 +81,7 @@ const comprar = (headers, items, extras = {}) => fetch(base + '/pedidos', {
 
 test('el backend sirve la compilación en todas las rutas de la tienda', async () => {
   const html = await readFile(path.join(__dirname, '../../frontend/dist/index.html'), 'utf8')
-  for (const ruta of ['/', '/catalogo', '/catalogo/' + productoA, '/cuenta', '/carrito', '/mis-pedidos']) {
+  for (const ruta of ['/', '/catalogo', '/catalogo/' + productoA, '/cuenta', '/carrito', '/mis-pedidos', '/panel-admin']) {
     const respuesta = await fetch(base + ruta)
     assert.equal(respuesta.status, 200, ruta)
     assert.match(respuesta.headers.get('content-type'), /text\/html/)
@@ -102,20 +101,41 @@ test('las seis fotos del seed se sirven desde backend/uploads', async () => {
 })
 
 test('pedidos exige sesión y responde JSON en lugar de HTML', async () => {
-  for (const [metodo, ruta] of [['GET', '/pedidos'], ['POST', '/pedidos'], ['GET', '/pedidos/' + pedidoId]]) {
+  for (const [metodo, ruta] of [['GET', '/pedidos'], ['GET', '/pedidos/mis-pedidos'], ['POST', '/pedidos'], ['GET', '/pedidos/' + pedidoId]]) {
     const respuesta = await fetch(base + ruta, { method: metodo })
     assert.equal(respuesta.status, 401)
     assert.match(respuesta.headers.get('content-type'), /application\/json/)
   }
 })
 
-test('una cuenta admin no puede crear ni consultar pedidos', async t => {
+test('una cuenta admin no puede comprar ni consultar el historial de cliente', async t => {
   const headers = autenticar(t, 'admin')
-  for (const [method, ruta] of [['GET', '/pedidos'], ['POST', '/pedidos'], ['GET', '/pedidos/' + pedidoId]]) {
+  for (const [method, ruta] of [['GET', '/pedidos/mis-pedidos'], ['POST', '/pedidos']]) {
     const respuesta = await fetch(base + ruta, { method, headers })
     assert.equal(respuesta.status, 403)
   }
 })
+
+for (const estado of ['invalido', 'vencido', 'revocado']) {
+  test(`las operaciones protegidas responden 401 con token ${estado}`, async t => {
+    const consultarSesion = t.mock.method(Sesion, 'findOne', async () => null)
+    const consultarUsuario = t.mock.method(Usuario, 'findById', () => { throw new Error('No debe consultar el usuario sin sesión válida') })
+    const token = estado === 'invalido' ? 'token-invalido'
+      : jwt.sign({ sub: cliente, jti: sesion }, process.env.JWT_SECRET, { expiresIn: estado === 'vencido' ? -60 : '5m' })
+    const headers = { Authorization: 'Bearer ' + token }
+    for (const [method, ruta] of [
+      ['GET', '/auth/sesion'], ['GET', '/pedidos/mis-pedidos?pagina=2'], ['POST', '/pedidos'],
+      ['GET', '/admin/pedidos'], ['PATCH', '/admin/pedidos/' + pedidoId],
+      ['POST', '/productos'], ['PUT', '/productos/' + productoA], ['DELETE', '/productos/' + productoA]
+    ]) {
+      const respuesta = await fetch(base + ruta, { method, headers })
+      assert.equal(respuesta.status, 401, method + ' ' + ruta)
+      assert.equal(typeof (await respuesta.json()).mensaje, 'string')
+    }
+    assert.equal(consultarSesion.mock.callCount(), estado === 'revocado' ? 8 : 0)
+    assert.equal(consultarUsuario.mock.callCount(), 0)
+  })
+}
 
 test('crear agrupa duplicados, calcula precios en el servidor y descuenta stock', async t => {
   const headers = autenticar(t)
@@ -154,12 +174,12 @@ test('rechaza entradas inválidas antes de consultar productos o crear pedidos',
   assert.equal(consultar.mock.callCount(), 0)
 })
 
-test('un producto eliminado devuelve 409 sin descontar existencias', async t => {
+test('un producto eliminado devuelve 400 sin descontar existencias', async t => {
   const headers = autenticar(t)
   const stock = inventario(t)
   const guardar = crearPedido(t)
   const respuesta = await comprar(headers, [{ producto: '000000000000000000000099', cantidad: 1 }])
-  assert.equal(respuesta.status, 409)
+  assert.equal(respuesta.status, 400)
   assert.equal(stock.get(productoA), 5)
   assert.equal(guardar.mock.callCount(), 0)
 })
@@ -169,7 +189,7 @@ test('devuelve las reservas anteriores cuando otro producto no tiene stock', asy
   const stock = inventario(t, [5, 0])
   const guardar = crearPedido(t)
   const respuesta = await comprar(headers, [{ producto: productoA, cantidad: 2 }, { producto: productoB, cantidad: 1 }])
-  assert.equal(respuesta.status, 409)
+  assert.equal(respuesta.status, 400)
   assert.equal(stock.get(productoA), 5)
   assert.equal(stock.get(productoB), 0)
   assert.equal(guardar.mock.callCount(), 0)
@@ -190,16 +210,23 @@ test('el historial consulta exclusivamente al cliente autenticado', async t => {
   t.mock.method(Pedido, 'find', filtro => {
     assert.deepEqual(filtro, { usuario: cliente })
     return { sort: orden => {
-      assert.deepEqual(orden, { fecha: -1 })
-      return { limit: limite => {
-        assert.equal(limite, 100)
-        return { lean: async () => [{ _id: pedidoId, usuario: cliente }] }
+      assert.deepEqual(orden, { fecha: -1, _id: -1 })
+      return { skip: desplazamiento => {
+        assert.equal(desplazamiento, 20)
+        return { limit: limite => {
+          assert.equal(limite, 20)
+          return { lean: async () => [{ _id: pedidoId, usuario: cliente }] }
+        } }
       } }
     } }
   })
-  const respuesta = await fetch(base + '/pedidos?usuario=' + otroCliente, { headers })
+  t.mock.method(Pedido, 'countDocuments', async filtro => {
+    assert.deepEqual(filtro, { usuario: cliente })
+    return 21
+  })
+  const respuesta = await fetch(base + '/pedidos/mis-pedidos?pagina=2&usuario=' + otroCliente, { headers })
   assert.equal(respuesta.status, 200)
-  assert.deepEqual(await respuesta.json(), { pedidos: [{ _id: pedidoId, usuario: cliente }] })
+  assert.deepEqual(await respuesta.json(), { pedidos: [{ _id: pedidoId, usuario: cliente }], pagina: 2, limite: 20, total: 21, paginas: 2 })
 })
 
 test('un pedido ajeno responde 404 y un identificador inválido responde 400', async t => {
@@ -301,46 +328,62 @@ test('el administrador puede consultar todos los pedidos', async t => {
   assert.deepEqual(await respuesta.json(), { pedidos })
 })
 
-test('el administrador puede actualizar el estado de un pedido', async t => {
-  const headers = autenticar(t, 'admin')
+for (const estado of ['pendiente', 'enviado', 'entregado']) {
+  test(`el administrador puede actualizar el pedido a ${estado}`, async t => {
+    const headers = autenticar(t, 'admin')
 
-  t.mock.method(Pedido, 'findByIdAndUpdate', (id, datos) => {
-    assert.equal(id, pedidoId)
-    assert.equal(datos.estado, 'entregado')
+    const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', (id, datos, opciones) => {
+      assert.equal(id, pedidoId)
+      assert.deepEqual(datos, { estado })
+      assert.deepEqual(opciones, { new: true, runValidators: true })
+      const pedido = new Pedido({ estado })
+      assert.equal(pedido.validateSync('estado'), undefined)
 
-    return {
-      populate: async () => ({
-        _id: pedidoId,
-        estado: 'entregado'
-      })
-    }
+      return {
+        populate: async () => ({
+          _id: pedidoId,
+          estado
+        })
+      }
+    })
+
+    const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ estado })
+    })
+
+    assert.equal(respuesta.status, 200)
+
+    const datos = await respuesta.json()
+    assert.equal(datos.pedido.estado, estado)
+    assert.equal(actualizar.mock.callCount(), 1)
   })
+}
 
-  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ estado: 'entregado' })
+for (const [caso, body] of [
+  ['cancelado', { estado: 'cancelado' }],
+  ['desconocido', { estado: 'inventado' }],
+  ['ausente', {}],
+  ['sin cuerpo', undefined],
+  ['nulo', { estado: null }],
+  ['de otro tipo', { estado: 1 }]
+]) {
+  test(`el administrador rechaza un estado ${caso} antes de actualizar`, async t => {
+    const headers = autenticar(t, 'admin')
+
+    const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', () => {
+      throw new Error('Actualizacion inesperada')
+    })
+
+    const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(body)
+    })
+
+    assert.equal(respuesta.status, 400)
+    assert.deepEqual(await respuesta.json(), { mensaje: 'Estado de pedido inválido.' })
+    assert.equal(actualizar.mock.callCount(), 0)
   })
-
-  assert.equal(respuesta.status, 200)
-
-  const datos = await respuesta.json()
-  assert.equal(datos.pedido.estado, 'entregado')
-})
-
-test('el administrador no puede asignar estados invalidos', async t => {
-  const headers = autenticar(t, 'admin')
-
-  const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', () => {
-    throw new Error('Actualizacion inesperada')
-  })
-
-  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ estado: 'inventado' })
-  })
-
-  assert.equal(respuesta.status, 400)
-  assert.equal(actualizar.mock.callCount(), 0)
-})
+}
