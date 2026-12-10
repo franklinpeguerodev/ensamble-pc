@@ -51,8 +51,8 @@ export default function Carrito() {
       }
       if (!respuesta.ok) {
         setMensaje(resultado.mensaje || 'No se pudo crear el pedido.')
-        // Tras un conflicto de existencias, muestra al cliente los valores vigentes.
-        if (respuesta.status === 409) setAvisos(await verificar().catch(() => []))
+        // Tras un rechazo por existencias o productos eliminados, muestra al cliente los valores vigentes.
+        if (respuesta.status === 400) setAvisos(await verificar().catch(() => []))
         return
       }
       vaciarCarrito()
