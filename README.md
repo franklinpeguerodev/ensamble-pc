@@ -6,10 +6,10 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 | Área | Disponible | Pendiente |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación | Permisos administrativos integrados |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil, cierre con revocación y permisos administrativos integrados | Sin pendientes de integración de permisos |
 | Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
-| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Coordinar devolución de stock al cancelar y reglas de transición |
-| Administración | Panel de pedidos, indicadores, cambio de estado, acceso según rol y CRUD de productos con imágenes | Reglas de transición y devolución de stock |
+| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Verificar el flujo completo en la entrega |
+| Administración | Panel de pedidos, indicadores, estados pendiente/enviado/entregado, acceso según rol y CRUD de productos con imágenes | Sin reglas de transición entre los tres estados; cancelación fuera del alcance |
 | Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
 
 La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
@@ -136,19 +136,19 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
 
 1. Necesitas Node.js 22.12 o posterior. Elige una base de datos MongoDB exclusiva para tus pruebas, en tu equipo o en un servicio como MongoDB Atlas. Si usas MongoDB en Windows, comprueba en **Servicios** que esté en ejecución.
 2. Abre el proyecto en Visual Studio Code. En la carpeta `backend`, copia y pega el archivo `.env.example` y ponle a la copia el nombre `.env`. Si ya tienes un archivo `.env`, abre el que tienes.
-3. Revisa las variables de entorno en `.env` y guarda tus cambios.
+3. Las plantillas `.env.example` contienen las variables sin valores, como exige la consigna. Completa `backend/.env` antes de arrancar y guarda tus cambios; no incluyas los `.env` reales en Git ni en el ZIP.
 
    | Variable | Qué va en este campo |
    |---|---|
    | `MONGODB_URI` | La dirección de conexión de la base de datos MongoDB que elegiste para las pruebas. Debe incluir el nombre de esa base. |
-   | `PORT` | El número de puerto donde el servidor recibe las conexiones. Puedes dejar el que viene en la plantilla. |
+   | `PORT` | Puerto disponible del backend, entre 1 y 65535; por ejemplo, `3000`. Si queda vacío, el backend usa `3000`. Vite lee esta misma variable para dirigir las peticiones a la API. |
    | `JWT_SECRET` | Una clave secreta, larga y aleatoria que el servidor usa para firmar y verificar los tokens de sesión. |
-   | `ALLOW_SEED_RESET` | Autorización explícita para reiniciar datos; debe ser `true` solo durante el seed en una base exclusiva de pruebas. |
-   | `JWT_EXPIRES_IN` | El tiempo que dura una sesión. Escribe una cantidad seguida de su unidad, como `m` para minutos o `h` para horas. |
+   | `ALLOW_SEED_RESET` | Déjala vacía para el uso normal. Usa `true` solo durante el seed en una base exclusiva de pruebas; autoriza eliminar y reemplazar datos. |
+   | `JWT_EXPIRES_IN` | Duración de una sesión, por ejemplo `30m` o `2h`. Si queda vacía, el backend usa `2h`. |
 
 4. En el Explorador de archivos de Windows, entra en la carpeta `backend`. Haz clic en la barra de direcciones, escribe `cmd` y pulsa **Enter**. En la ventana que se abre, escribe `npm install`, pulsa **Enter** y espera a que termine.
 5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana de CMD, ejecuta `set "ALLOW_SEED_RESET=true"`, luego `npm run seed` y finalmente `set "ALLOW_SEED_RESET="` para retirar la autorización. El seed rechaza `NODE_ENV=production`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
-6. En la carpeta `frontend`, copia `.env.example` como `.env` si aún no tienes ese archivo. La variable `FRONTEND_PORT` indica el puerto donde abrirás la tienda en el navegador. Puedes usar el de la plantilla o elegir otro disponible, distinto al del backend.
+6. En la carpeta `frontend`, copia `.env.example` como `.env` si aún no tienes ese archivo. Completa `FRONTEND_PORT` con un puerto disponible entre 1 y 65535, distinto al del backend; por ejemplo, `5173`. No lo dejes vacío: Vite lo rechaza. Con esos ejemplos abrirás `http://localhost:5173` durante el desarrollo y la API estará en `http://localhost:3000`. Si cambias `PORT` o `FRONTEND_PORT`, reinicia Vite y el backend para aplicar la configuración; Vite no cambia automáticamente a otro puerto si el elegido está ocupado.
 7. En el Explorador, entra en la carpeta `frontend`. Abre otra ventana escribiendo `cmd` en la barra de direcciones y pulsando **Enter**. Ejecuta `npm install` en esa ventana y deja las dos abiertas.
 
 ### Abrir la tienda y probar el acceso
@@ -319,23 +319,46 @@ La interfaz usa `/carrito` para editar cantidades y finalizar la compra y `/mis-
 | `GET /pedidos/mis-pedidos` | Token de cliente; opcionales `pagina` y `limite` (20 por defecto, máximo 100) | 200 con `pedidos`, `pagina`, `limite`, `total` y `paginas`; solo pedidos de esa cuenta, del más reciente al más antiguo |
 | `GET /pedidos/:id` | Token de cliente e identificador del pedido | 200 con `pedido`; 400 por identificador inválido; 404 por pedido inexistente o ajeno |
 
-Todas las rutas requieren `Authorization: Bearer <token>`: sin sesión válida devuelven 401. Crear pedidos y consultar `/pedidos/mis-pedidos` requiere una cuenta cliente; una cuenta admin recibe 403 en esas dos operaciones. El administrador puede consultar `/pedidos` y `/admin/pedidos`. El servidor acepta hasta 50 entradas, agrupa identificadores repetidos y permite hasta 99 unidades por producto. Ignora precios, totales e identificadores de usuario enviados por el navegador: consulta los productos y toma el cliente de la sesión. El pedido conserva nombre, imagen, precio y subtotal de cada línea, total, fecha y estado inicial `pendiente`.
+Todas las rutas requieren `Authorization: Bearer <token>`: sin sesión válida devuelven 401. Crear pedidos y consultar `/pedidos/mis-pedidos` requiere una cuenta cliente; una cuenta admin recibe 403 en esas dos operaciones. El administrador puede consultar `/pedidos`, `/admin/pedidos` y el detalle `GET /pedidos/:id` de cualquier cliente; un cliente solo puede consultar sus propios pedidos. El servidor acepta hasta 50 entradas, agrupa identificadores repetidos y permite hasta 99 unidades por producto. Ignora precios, totales e identificadores de usuario enviados por el navegador: consulta los productos y toma el cliente de la sesión. El pedido conserva nombre, imagen, precio y subtotal de cada línea, total, fecha y estado inicial `pendiente`.
 
-El stock se descuenta con una condición atómica por producto que impide valores negativos. Si falla una reserva posterior o la creación del pedido, se intenta devolver el stock reservado. Esta compensación no es una transacción entre documentos: una interrupción del proceso o un fallo de base de datos durante la devolución puede requerir conciliación.
+El servidor intenta crear el pedido y descontar el stock en una transacción de MongoDB mediante `withTransaction`. En un replica set o mongos, ambas operaciones se confirman juntas o se revierten si fallan. Si MongoDB informa que no admite transacciones (por ejemplo, una instalación local sin replica set), el proceso pasa a reservas atómicas por producto con la condición `stock >= cantidad`, que impide valores negativos. En esa alternativa, si falla una reserva posterior o la creación del pedido, intenta devolver cada reserva hasta cinco veces. Esa compensación no es una transacción entre documentos: una interrupción del proceso o un fallo persistente al devolver stock puede requerir conciliación; el servidor registra las reservas pendientes como **STOCK SIN DEVOLVER**.
 
 ### Probar el flujo de compra
 
 1. Sin sesión, agrega productos desde las tarjetas y el detalle. Comprueba el contador, recarga y abre **Carrito**: conserva las cantidades. Prueba sumar, restar, quitar y vaciar; no debe permitir superar las existencias.
 2. Pulsa **Finalizar compra** sin sesión: debe redirigir automáticamente a `/cuenta` y conservar el carrito. Accede con el cliente de prueba, vuelve al carrito y finaliza. Debe vaciarse el carrito y abrir **Mis pedidos** con cantidades, total en RD$ y estado **Pendiente**. El stock del catálogo debe disminuir.
-3. Registra otro cliente: su historial debe estar vacío y consultar el identificador del pedido anterior mediante la API debe devolver 404. Una cuenta admin recibe 403 al crear o consultar pedidos.
+3. Registra otro cliente: su historial debe estar vacío y consultar el identificador del pedido anterior mediante la API debe devolver 404. Una cuenta admin recibe 403 al crear pedidos o consultar el historial de cliente; sí puede listar todos los pedidos y consultar sus detalles desde las rutas administrativas.
 4. Prueba cambiar precio o stock con la API administrativa y vuelve a abrir el carrito: informa los ajustes. Si otro cliente agota un producto después de la verificación, finalizar devuelve 400 y actualiza el carrito.
 5. En una base exclusiva de pruebas, repite `npm run seed` desde `backend/`: elimina los pedidos anteriores y restaura las cuentas y los seis productos.
+
+## Administración y estados de pedidos
+
+`/panel-admin` reúne el listado de pedidos, sus indicadores y la gestión de productos. Verifica la sesión y el rol antes de cargar los datos; la API también exige `autenticar` seguido de `exigirRol('admin')`. Una sesión ausente, inválida, vencida o revocada recibe 401 y una cuenta cliente recibe 403 en las rutas administrativas.
+
+| Método y ruta | Entrada y alcance | Respuesta correcta |
+|---|---|---|
+| `GET /admin/pedidos` | Admin. Listado usado por el panel, sin paginación; ordenado por fecha descendente e incluye nombre y correo del cliente | 200 `{ pedidos: [...] }` |
+| `PATCH /admin/pedidos/:id` | Admin. JSON `{ "estado": "enviado" }`; cambio usado por el selector del panel | 200 `{ mensaje: "Estado actualizado correctamente.", pedido: {...} }`, con nombre y correo del cliente |
+| `GET /pedidos` | Admin. Opcionales `pagina`, `limite` y `estado`; mismos límites de paginación que el historial y filtro por uno de los tres estados | 200 `{ pedidos: [...], pagina, limite, total, paginas }`, con nombre y correo del cliente |
+| `PUT /pedidos/:id/estado` | Admin. JSON que contenga únicamente `estado`, por ejemplo `{ "estado": "entregado" }` | 200 `{ pedido: {...} }` |
+
+Los dos endpoints de cambio de estado actualizan el mismo pedido y validan los estados definidos en `Pedido.ESTADOS`: **`pendiente`, `enviado` y `entregado`**. Un estado ausente, `cancelado` o cualquier otro valor inválido devuelve 400 antes de actualizar. Un identificador inválido devuelve 400 y uno válido sin pedido devuelve 404. El listado paginado también devuelve 400 si el filtro `estado` o la paginación son inválidos. Los errores usan `{ "mensaje": "..." }`.
+
+No hay restricciones de transición entre los tres estados: el administrador puede elegir cualquiera. Cambiar el estado no modifica el stock ni los importes. El indicador de importe del panel suma el total de todos los pedidos. Al recargar **Mis pedidos**, el cliente ve el estado guardado por cualquiera de las dos rutas; el historial no se actualiza en tiempo real. No se implementa cancelación ni devolución de stock por cambio de estado.
+
+### Comprobar el cambio desde el panel con MongoDB
+
+1. Conecta el backend a una base de pruebas y arranca ambos servicios. Con el cliente de prueba, completa una compra y anota el identificador del pedido en **Mis pedidos**.
+2. Cierra sesión y entra con el administrador. Abre `/panel-admin`: el selector debe ofrecer solo `pendiente`, `enviado` y `entregado`. Elige `enviado` y comprueba el mensaje **Estado actualizado correctamente.**.
+3. En MongoDB Compass, abre la colección `pedidos` y filtra por `{ "_id": ObjectId("<id del pedido>") }`. Confirma que `estado` sea `enviado`. Recarga el panel para comprobar la persistencia.
+4. Vuelve a la cuenta del cliente y recarga **Mis pedidos**: debe mostrar **Enviado**. Repite para `entregado` y `pendiente`, verificando el mismo pedido y que sus importes no cambien.
+5. Con un token de administrador, envía `PATCH /admin/pedidos/<id>` con `{ "estado": "cancelado" }`, `{ "estado": "inventado" }` y `{}`. Cada petición debe devolver 400; confirma en MongoDB y en el historial que el estado anterior se conserva.
 
 ### Pruebas automatizadas
 
 Desde `frontend/`, ejecuta `npm test` y `npm run build`; después, desde `backend/`, ejecuta `npm test`.
 
-Las pruebas del frontend comprueban el módulo de autenticación y ejecutan los efectos y eventos reales de las vistas con hooks, almacenamiento y respuestas de red simulados, sin dependencias nuevas. No son pruebas del DOM ni del historial real del navegador. Las pruebas HTTP del backend usan JWT y middleware reales con persistencia simulada; no se conectan a MongoDB ni modifican la base configurada. Comprueban las rutas de producción, fotos, permisos, tokens inválidos/vencidos/revocados, cálculo del pedido, paginación del historial, devolución de stock y limpieza del seed. La prueba de rutas de producción necesita que exista `frontend/dist`.
+Las pruebas del frontend comprueban el módulo de autenticación y ejecutan los efectos y eventos reales de las vistas con hooks, almacenamiento y respuestas de red simulados, sin dependencias nuevas. No son pruebas del DOM ni del historial real del navegador. Las pruebas HTTP del backend usan JWT y middleware reales con persistencia simulada; no se conectan a MongoDB ni modifican la base configurada. Comprueban las rutas de producción, fotos, permisos, tokens inválidos/vencidos/revocados, cálculo del pedido, paginación del historial, devolución de stock y limpieza del seed. También verifican que el panel pueda guardar los tres estados válidos y que los inválidos, ausentes o sin cuerpo devuelvan 400 antes de llamar a la actualización. La prueba de rutas de producción necesita que exista `frontend/dist`.
 
 ### Escenarios de autenticación comprobados
 
@@ -350,6 +373,8 @@ Las pruebas del frontend comprueban el módulo de autenticación y ejecutan los 
 | Credenciales incorrectas en login | Conserva el mensaje en el formulario, sin redirigir |
 | Respuesta 401 de una consulta pública de productos | Conserva el token, sin aplicar la redirección protegida |
 
-Verificación del 10 de diciembre de 2026: **65 pruebas del frontend y 21 del backend aprobadas**, además de `npm run build`. En navegador se comprobó la entrada sin token a `/mis-pedidos` y `/panel-admin`: ambas redirigen a `/cuenta`; **Atrás** vuelve al catálogo sin reabrir la pantalla protegida.
+Verificación del 10 de diciembre de 2026: **65 pruebas del frontend y 28 del backend aprobadas**, además de `npm run build`. En la verificación de autenticación se comprobó en navegador la entrada sin token a `/mis-pedidos` y `/panel-admin`: ambas redirigen a `/cuenta`; **Atrás** vuelve al catálogo sin reabrir la pantalla protegida.
 
-Para repetir los demás escenarios manualmente con la API y una base de pruebas, usa un token vencido o revoca la sesión desde otra pestaña antes de cargar pedidos anteriores, cambiar un estado o crear/editar/eliminar un producto. Repite con una cuenta cliente en el panel y con el backend detenido. Comprueba también el carrito tras el login y el mensaje de credenciales incorrectas. Esos escenarios están cubiertos por las pruebas automatizadas; no se han ejecutado manualmente contra MongoDB en esta verificación.
+En la verificación de administración se usó un pedido temporal de la cuenta cliente de prueba en MongoDB, sin descontar existencias ni ejecutar el seed. Desde el selector real del panel se guardaron `enviado`, `entregado` y `pendiente`; para cada cambio se comprobó el estado y el importe tanto en MongoDB como en `GET /pedidos/mis-pedidos`. La vista del cliente mostró el estado final **Pendiente**. Las peticiones reales con `cancelado`, un estado desconocido y un estado ausente devolvieron 400 y conservaron el pedido. Al terminar se eliminó únicamente el pedido temporal y se cerraron las sesiones de verificación.
+
+Para repetir los demás escenarios manualmente con la API y una base de pruebas, usa un token vencido o revoca la sesión desde otra pestaña antes de cargar pedidos anteriores, cambiar un estado o crear/editar/eliminar un producto. Repite con una cuenta cliente en el panel y con el backend detenido. Comprueba también el carrito tras el login y el mensaje de credenciales incorrectas. Esos escenarios de error están cubiertos por las pruebas automatizadas; no se han ejecutado manualmente contra MongoDB en esta verificación.

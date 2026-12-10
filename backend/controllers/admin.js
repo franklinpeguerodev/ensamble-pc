@@ -14,14 +14,7 @@ async function listarPedidos(req, res) {
 // Actualizar el estado de un pedido
 async function actualizarEstado(req, res) {
   const { id } = req.params
-  const { estado } = req.body
-
-  const estadosValidos = [
-    'pendiente',
-    'enviado',
-    'entregado',
-    'cancelado'
-  ]
+  const estado = req.body?.estado
 
   if (!isObjectIdOrHexString(id)) {
     return res.status(400).json({
@@ -29,7 +22,7 @@ async function actualizarEstado(req, res) {
     })
   }
 
-  if (!estadosValidos.includes(estado)) {
+  if (!Pedido.ESTADOS.includes(estado)) {
     return res.status(400).json({
       mensaje: 'Estado de pedido inválido.'
     })
