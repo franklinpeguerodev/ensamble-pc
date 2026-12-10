@@ -6,13 +6,13 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 | Área | Disponible | Pendiente |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación; permisos de cliente para pedidos | Integrar los permisos con las futuras pantallas de administración |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación; permisos de cliente para pedidos | Permisos integrados con el panel de pedidos; pendiente interfaz CRUD de productos |
 | Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo de hasta cuatro columnas, detalle público, búsqueda, categorías y botones conectados al carrito | Integrar las futuras pantallas de administración |
-| Carrito y pedidos | Carrito en localStorage, cantidades, checkout con sesión de cliente, total calculado en backend, descuento de stock e historial propio | Cambios de estado desde el futuro panel de administración |
-| Administración | Sin implementar | Panel de productos con fotos, listado de pedidos y cambio de estado; navegación y acceso según el rol |
+| Carrito y pedidos | Carrito en localStorage, cantidades, checkout con sesión de cliente, total calculado en backend, descuento de stock e historial propio | Coordinar devolución de stock al cancelar y reglas de transición |
+| Administración | Panel de pedidos, indicadores, cambio de estado, navegación y acceso según el rol | Interfaz CRUD de productos con fotos; reglas de transición y devolución de stock |
 | Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
 
-La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel administrativo sigue pendiente.
+La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
 
 El único backend está en `backend/`: ejecuta sus comandos desde esa carpeta. Las dependencias se instalan con `npm install` en `backend/` y `frontend/`; no se incluyen carpetas ni archivos comprimidos de `node_modules`.
 
@@ -32,6 +32,8 @@ Ensamble PC/
 │   ├── vistas/catalogo.jsx         Catálogo público y detalle de producto
 │   ├── vistas/verCarrito.jsx       Cantidades, sincronización y finalización de compra
 │   ├── vistas/historial.jsx        Historial exclusivo del cliente
+│   ├── vistas/admin.jsx            Panel administrativo de pedidos
+│   ├── vistas/admin.css            Estilos del panel administrativo
 │   ├── almacenCarrito.js           Carrito persistente y avisos entre pestañas
 │   ├── formato.js                  Formato de precios y fechas
 │   ├── estilosCarrito.css          Estilos del carrito y del historial
@@ -46,6 +48,8 @@ Ensamble PC/
 ├── backend/                        API en Express
 │   ├── app.js                      Arranque del servidor y conexión a MongoDB
 │   ├── routes/auth.js              Rutas de registro, acceso y sesión
+│   ├── routes/admin.js             Rutas administrativas de pedidos
+│   ├── controllers/admin.js       Listado y actualización de estados
 │   ├── controllers/auth.js         Registro y validación de credenciales
 │   ├── models/Usuario.js           Datos de la cuenta en MongoDB
 │   ├── models/Sesion.js            Sesiones, revocación y vencimiento
@@ -74,9 +78,9 @@ Ensamble PC/
 | Autenticación y usuarios | Asignado a Franklin Junior Peguero Perez 2025-2010| Registro, login, JWT, roles y pantallas de cuenta |
 | Productos y catálogo | Asignado a Alexa Greilenny Bello Guzman 2025-1976 | CRUD, fotos, búsqueda, categorías, catálogo y detalle |
 | Carrito y pedidos | Integrante por definir | Carrito en localStorage, checkout con sesión, stock, total e historial |
-| Administración y documentación | Integrante por definir | Panel, cambios de estado, integración del seed, README e informe |
+| Administración y documentación | Francisco Javier Torres Santos 2023-0935 | Panel, cambios de estado, integración del seed, README e informe |
 
-Antes de entregar, sustituye los dos campos **Integrante por definir** por los nombres y matrículas correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
+Antes de entregar, sustituye el campo **Integrante por definir** por el nombre y matrícula correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
 
 ## Manera de trabajo
 
@@ -137,10 +141,11 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
    | `MONGODB_URI` | La dirección de conexión de la base de datos MongoDB que elegiste para las pruebas. Debe incluir el nombre de esa base. |
    | `PORT` | El número de puerto donde el servidor recibe las conexiones. Puedes dejar el que viene en la plantilla. |
    | `JWT_SECRET` | Una clave secreta, larga y aleatoria que el servidor usa para firmar y verificar los tokens de sesión. |
+   | `ALLOW_SEED_RESET` | Autorización explícita para reiniciar datos; debe ser `true` solo durante el seed en una base exclusiva de pruebas. |
    | `JWT_EXPIRES_IN` | El tiempo que dura una sesión. Escribe una cantidad seguida de su unidad, como `m` para minutos o `h` para horas. |
 
 4. En el Explorador de archivos de Windows, entra en la carpeta `backend`. Haz clic en la barra de direcciones, escribe `cmd` y pulsa **Enter**. En la ventana que se abre, escribe `npm install`, pulsa **Enter** y espera a que termine.
-5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana, ejecuta `npm run seed`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
+5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana de CMD, ejecuta `set "ALLOW_SEED_RESET=true"`, luego `npm run seed` y finalmente `set "ALLOW_SEED_RESET="` para retirar la autorización. El seed rechaza `NODE_ENV=production`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
 6. En la carpeta `frontend`, copia `.env.example` como `.env` si aún no tienes ese archivo. La variable `FRONTEND_PORT` indica el puerto donde abrirás la tienda en el navegador. Puedes usar el de la plantilla o elegir otro disponible, distinto al del backend.
 7. En el Explorador, entra en la carpeta `frontend`. Abre otra ventana escribiendo `cmd` en la barra de direcciones y pulsando **Enter**. Ejecuta `npm install` en esa ventana y deja las dos abiertas.
 
@@ -167,7 +172,7 @@ La próxima vez, abre una ventana de comandos en cada carpeta como se explicó a
 5. Pulsa **Cerrar sesión**. Debe volver el formulario de acceso. Recarga **Mi cuenta** para comprobar que el perfil ya no aparece; el catálogo debe seguir disponible sin sesión.
 6. Comprueba los errores: un correo duplicado se rechaza en el registro y una contraseña incorrecta muestra **Correo o contraseña incorrectos.** en el login. Los campos obligatorios y el formato del correo se validan en el formulario; el backend también valida los datos.
 
-Para comprobar los roles, repite el acceso con las cuentas de prueba. El perfil debe mostrar **Administrador** para el admin y **Cliente** para el cliente. El panel administrativo sigue pendiente; sus permisos de escritura de productos ya se aplican en la API.
+Para comprobar los roles, repite el acceso con las cuentas de prueba. El perfil debe mostrar **Administrador** para el admin y **Cliente** para el cliente. El administrador ve el botón **Panel administrativo**; el cliente no lo ve y recibe acceso restringido al visitar `/panel-admin`. Los permisos de escritura de productos se aplican en la API.
 
 ## Rutas y endpoints de la API
 
@@ -245,9 +250,9 @@ Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`np
 
 La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; véase su [artículo original](https://www.ctrl.blog/entry/btrfs-vs-ext4-performance/).
 
-### Datos para integrar el futuro panel
+### Datos para integrar la futura interfaz administrativa de productos
 
-El panel está pendiente de implementación. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
+La interfaz administrativa de productos está pendiente de implementación; el panel de pedidos ya está disponible. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
 
 ```js
 // formulario es el elemento <form> del futuro panel.
@@ -276,7 +281,7 @@ Catálogo y detalle comparten el componente `Agregar`, conectado a `agregarAlCar
 4. Pulsa el nombre o la fotografía de un producto: `/catalogo/<id>` muestra foto, descripción, precio y stock. Recarga esa dirección y `/catalogo` directamente; deben seguir funcionando. Entra en **Mi cuenta** y vuelve con **Catálogo**. El usuario cliente solo consulta productos; crear, editar y borrar requieren admin en la API. Las pantallas de administración corresponden a otro módulo.
 5. Para probar agotados, usa la API con admin y cambia `stock` a `0`; al recargar el detalle, el botón debe indicar **Agotado**. Los productos con existencias permiten agregar al carrito hasta alcanzar el stock o el límite de 99 unidades. Vuelve a ejecutar el seed para restaurar los datos de prueba.
 6. Con el catálogo abierto, detén el backend, cambia el texto de búsqueda por uno diferente y pulsa **Buscar**, o recarga la página: debe aparecer un error con **Reintentar**. Pulsar **Buscar** con los mismos filtros no genera otra consulta. Arranca el backend de nuevo y pulsa **Reintentar**. Durante las peticiones se muestra el estado de carga.
-7. Desde frontend ejecuta `npm run build`. Después, el backend sirve `frontend/dist` con el mismo origen para interfaz y API. Comprueba también las direcciones directas `/catalogo`, `/catalogo/<id>`, `/cuenta`, `/carrito` y `/mis-pedidos` desde el puerto del backend. `vite preview` no configura proxy de API: para verificar la compilación completa usa el backend.
+7. Desde frontend ejecuta `npm run build`. Después, el backend sirve `frontend/dist` con el mismo origen para interfaz y API. Comprueba también las direcciones directas `/catalogo`, `/catalogo/<id>`, `/cuenta`, `/carrito`, `/mis-pedidos` y `/panel-admin` desde el puerto del backend. `vite preview` no configura proxy de API: para verificar la compilación completa usa el backend.
 
 La interfaz usa `/` como entrada al catálogo público, `/catalogo` para el listado, `/catalogo/<id>` para el detalle y `/cuenta` para registro, login, perfil y cierre de sesión. La entrada desde `/` cambia la URL sin recargar ni añadir un paso al historial y conserva los parámetros de búsqueda y el ancla. Después del login también se abre `/catalogo`; el perfil se consulta desde **Mi cuenta**. `/productos` pertenece solo a la API. Las vistas React están en `frontend/vistas/`, separadas de las URLs de navegación, y los iconos compartidos en `frontend/componentes/`. `app.css` define los estilos generales, del catálogo y de la cabecera; `cuenta.css` define los formularios y el perfil, con clases `.cuenta`, `.cuenta-*`, `.pagina-perfil` y `.perfil-*`.
 
@@ -300,8 +305,40 @@ El stock se descuenta con una condición atómica por producto que impide valore
 2. Pulsa **Finalizar compra** sin sesión: debe pedir iniciar sesión. Accede con el cliente de prueba, vuelve al carrito y finaliza. Debe vaciarse el carrito y abrir **Mis pedidos** con cantidades, total en RD$ y estado **Pendiente**. El stock del catálogo debe disminuir.
 3. Registra otro cliente: su historial debe estar vacío y consultar el identificador del pedido anterior mediante la API debe devolver 404. Una cuenta admin recibe 403 al crear o consultar pedidos.
 4. Prueba cambiar precio o stock con la API administrativa y vuelve a abrir el carrito: informa los ajustes. Si otro cliente agota un producto después de la verificación, finalizar devuelve 409 y actualiza el carrito.
-5. En una base exclusiva de pruebas, repite `npm run seed` desde `backend/`: elimina los pedidos anteriores y restaura las cuentas y los seis productos.
+5. En una base exclusiva de pruebas, repite el procedimiento de seed autorizado descrito arriba desde `backend/`: elimina los pedidos anteriores y restaura las cuentas y los seis productos.
 
 ### Pruebas automatizadas
 
 Desde `frontend/`, ejecuta `npm run build`; después, desde `backend/`, ejecuta `npm test`. Las pruebas HTTP comprueban las rutas de producción, las fotos locales, los permisos, el cálculo del pedido, el aislamiento del historial, la compensación del stock y la limpieza del seed. Usan persistencia simulada y no se conectan a MongoDB ni modifican la base configurada. La prueba de rutas de producción necesita que exista la compilación de `frontend/dist`.
+
+## Administración de pedidos
+
+Módulo de Francisco Javier Torres Santos (2023-0935). La vista `/panel-admin` consulta la sesión y muestra el listado de pedidos, cliente, fecha, total, estado, cantidad de pedidos pendientes e importe de pedidos no cancelados. Este importe no representa ingresos cobrados.
+
+| Método y ruta | Entrada | Respuesta |
+|---|---|---|
+| `GET /admin/pedidos` | Token de administrador | 200 con `pedidos`, ordenados por fecha descendente, con nombre y correo del cliente |
+| `PATCH /admin/pedidos/:id` | Token de administrador y JSON `{"estado":"entregado"}` | 200 con `mensaje` y `pedido`; 400 por ID o estado inválido; 404 si no existe |
+
+Ambas rutas requieren sesión válida y rol `admin`; devuelven 401 sin sesión válida y 403 con rol insuficiente. Los estados admitidos son `pendiente`, `enviado`, `entregado` y `cancelado`. Actualmente no se restringen las transiciones entre estados y cancelar no repone el stock. Estas reglas quedan pendientes de coordinación con el módulo de pedidos.
+
+### Pruebas manuales del panel
+
+1. Inicia sesión como cliente, crea un pedido y cierra sesión.
+2. Inicia sesión como administrador, abre **Mi cuenta** y pulsa **Panel administrativo**.
+3. Cambia el estado del pedido y recarga la página para verificar su persistencia.
+4. Inicia sesión como cliente y verifica que el botón no aparezca y que `/panel-admin` muestre acceso restringido.
+5. Compila el frontend con `npm run build`, reinicia el backend y abre `/panel-admin` desde su puerto (por defecto 3000). Inicia sesión en ese origen si es necesario.
+
+Se verificaron manualmente el acceso administrativo, la actualización de enviado a entregado, la persistencia del estado, la restricción de la vista para clientes y la carga de la versión compilada desde Express. Las pruebas automatizadas deben volver a ejecutarse tras los cambios del seed y del panel.
+
+### Seguridad del seed
+
+No ejecutes el seed en producción ni contra una base con datos reales. El script elimina todos los pedidos, sesiones, usuarios y productos de la base configurada. Las credenciales de demostración son públicas y solo deben usarse en entornos de prueba. En PowerShell, después de comprobar que `MONGODB_URI` apunta a una base exclusiva de pruebas, ejecuta desde `backend/`:
+
+```powershell
+$env:ALLOW_SEED_RESET = 'true'
+try { npm.cmd run seed } finally { Remove-Item Env:ALLOW_SEED_RESET -ErrorAction SilentlyContinue }
+```
+
+No guardes secretos ni tokens reales en Git.
