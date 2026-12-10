@@ -10,7 +10,7 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 | Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
 | Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Verificar el flujo completo en la entrega |
 | Administración | Panel de pedidos, indicadores, estados pendiente/enviado/entregado, acceso según rol y CRUD de productos con imágenes | Sin reglas de transición entre los tres estados; cancelación fuera del alcance |
-| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
+| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Preparar el informe PDF y verificar el ZIP en otra computadora |
 
 La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
 
@@ -79,10 +79,10 @@ Ensamble PC/
 |---|---|---|
 | Autenticación y usuarios | Asignado a Franklin Junior Peguero Perez 2025-2010| Registro, login, JWT, roles y pantallas de cuenta |
 | Productos y catálogo | Asignado a Alexa Greilenny Bello Guzman 2025-1976 | CRUD, fotos, búsqueda, categorías, catálogo y detalle |
-| Carrito y pedidos | Integrante por definir | Carrito en localStorage, checkout con sesión, stock, total e historial |
+| Carrito y pedidos | Josue Terrero Fuertes 20252269 | Carrito en localStorage, checkout con sesión, stock, total e historial |
 | Administración y documentación | Francisco Javier Torres Santos 2023-0935 | Panel, cambios de estado, integración del seed, README e informe |
 
-Antes de entregar, sustituye el campo **Integrante por definir** por el nombre y matrícula correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
+Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
 
 ## Manera de trabajo
 
