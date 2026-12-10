@@ -7,6 +7,7 @@ import Icono from './componentes/Icono.jsx'
 import { useCarrito } from './almacenCarrito.js'
 import './app.css'
 import './estilosCarrito.css'
+import Admin from './vistas/admin.jsx'
 
 // Resuelve la entrada antes del primer renderizado para abrir directamente la vista correcta.
 if (window.location.pathname === '/') {
@@ -24,7 +25,10 @@ function App() {
   const carrito = ruta === '/carrito'
   // El historial usa /mis-pedidos para no chocar con la ruta /pedidos de la API.
   const pedidos = ruta === '/mis-pedidos'
-  document.title = `${cuenta ? 'Mi cuenta' : carrito ? 'Carrito' : pedidos ? 'Mis pedidos' : detalle ? 'Detalle del producto' : 'Catálogo'} · Ensamble PC`
+  const admin = ruta === '/panel-admin'
+
+  document.title = `${admin ? 'Administración' : cuenta ? 'Mi cuenta' : carrito ? 'Carrito' : pedidos ? 'Mis pedidos' : detalle ? 'Detalle del producto' : 'Catálogo'} · Ensamble PC`
+
   return (
     <>
       <a className="saltar" href="#contenido">Saltar al contenido</a>
@@ -44,7 +48,7 @@ function App() {
       </header>
       {/* Solo las pantallas de cuenta usan el contenedor centrado; el resto conserva su distribución. */}
       <div id="contenido" className={cuenta ? 'contenido-cuenta' : undefined}>
-        {cuenta ? <Cuenta /> : carrito ? <Carrito /> : pedidos ? <Pedidos /> : detalle ? <Detalle id={detalle[1]} /> : catalogo ? <Catalogo /> : (
+        {admin ? <Admin /> : cuenta ? <Cuenta /> : carrito ? <Carrito /> : pedidos ? <Pedidos /> : detalle ? <Detalle id={detalle[1]} /> : catalogo ? <Catalogo /> : (
           <main className="contenedor"><h1>Página no encontrada</h1><a href="/catalogo">Volver al catálogo</a></main>
         )}
       </div>
