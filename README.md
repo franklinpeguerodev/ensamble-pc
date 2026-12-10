@@ -10,7 +10,7 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 | Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
 | Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Verificar el flujo completo en la entrega |
 | Administración | Panel de pedidos, indicadores, estados pendiente/enviado/entregado, acceso según rol y CRUD de productos con imágenes | Sin reglas de transición entre los tres estados; cancelación fuera del alcance |
-| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Preparar el informe PDF y verificar el ZIP en otra computadora |
+| Documentación y datos de prueba | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Sin pendientes identificados en estos archivos |
 
 La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
 
@@ -266,8 +266,6 @@ Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`np
 | `seed-ssd-nvme.jpg` | Daniel Aleksandersen, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Samsung_960_EVO_NVME_M.2_SSD_by_Daniel_Aleksandersen.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `seed-teclado.jpg` | Douglas Paul Perkins, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Small_keyboard.jpg) | Dominio público |
 | `seed-mouse.jpg` | Alan Levine, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mouse,_No_Tail.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-
-La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; véase su [artículo original](https://www.ctrl.blog/entry/btrfs-vs-ext4-performance/).
 
 ### Integración de la interfaz administrativa de productos
 
