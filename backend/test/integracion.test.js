@@ -328,46 +328,62 @@ test('el administrador puede consultar todos los pedidos', async t => {
   assert.deepEqual(await respuesta.json(), { pedidos })
 })
 
-test('el administrador puede actualizar el estado de un pedido', async t => {
-  const headers = autenticar(t, 'admin')
+for (const estado of ['pendiente', 'enviado', 'entregado']) {
+  test(`el administrador puede actualizar el pedido a ${estado}`, async t => {
+    const headers = autenticar(t, 'admin')
 
-  t.mock.method(Pedido, 'findByIdAndUpdate', (id, datos) => {
-    assert.equal(id, pedidoId)
-    assert.equal(datos.estado, 'entregado')
+    const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', (id, datos, opciones) => {
+      assert.equal(id, pedidoId)
+      assert.deepEqual(datos, { estado })
+      assert.deepEqual(opciones, { new: true, runValidators: true })
+      const pedido = new Pedido({ estado })
+      assert.equal(pedido.validateSync('estado'), undefined)
 
-    return {
-      populate: async () => ({
-        _id: pedidoId,
-        estado: 'entregado'
-      })
-    }
+      return {
+        populate: async () => ({
+          _id: pedidoId,
+          estado
+        })
+      }
+    })
+
+    const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ estado })
+    })
+
+    assert.equal(respuesta.status, 200)
+
+    const datos = await respuesta.json()
+    assert.equal(datos.pedido.estado, estado)
+    assert.equal(actualizar.mock.callCount(), 1)
   })
+}
 
-  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ estado: 'entregado' })
+for (const [caso, body] of [
+  ['cancelado', { estado: 'cancelado' }],
+  ['desconocido', { estado: 'inventado' }],
+  ['ausente', {}],
+  ['sin cuerpo', undefined],
+  ['nulo', { estado: null }],
+  ['de otro tipo', { estado: 1 }]
+]) {
+  test(`el administrador rechaza un estado ${caso} antes de actualizar`, async t => {
+    const headers = autenticar(t, 'admin')
+
+    const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', () => {
+      throw new Error('Actualizacion inesperada')
+    })
+
+    const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(body)
+    })
+
+    assert.equal(respuesta.status, 400)
+    assert.deepEqual(await respuesta.json(), { mensaje: 'Estado de pedido inválido.' })
+    assert.equal(actualizar.mock.callCount(), 0)
   })
-
-  assert.equal(respuesta.status, 200)
-
-  const datos = await respuesta.json()
-  assert.equal(datos.pedido.estado, 'entregado')
-})
-
-test('el administrador no puede asignar estados invalidos', async t => {
-  const headers = autenticar(t, 'admin')
-
-  const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', () => {
-    throw new Error('Actualizacion inesperada')
-  })
-
-  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ estado: 'inventado' })
-  })
-
-  assert.equal(respuesta.status, 400)
-  assert.equal(actualizar.mock.callCount(), 0)
-})
+}
