@@ -233,6 +233,24 @@ test('el seed elimina pedidos antes de reemplazar cuentas y productos sin accede
     operaciones.push('crear productos')
   })
   t.mock.method(console, 'log', () => {})
-  await sembrar()
+
+  const permisoAnterior = process.env.ALLOW_SEED_RESET
+
+  try {
+    delete process.env.ALLOW_SEED_RESET
+
+    await assert.rejects(sembrar(), /ALLOW_SEED_RESET/)
+    assert.equal(operaciones.length, 0)
+
+    process.env.ALLOW_SEED_RESET = 'true'
+    await sembrar()
+  } finally {
+    if (permisoAnterior === undefined) {
+      delete process.env.ALLOW_SEED_RESET
+    } else {
+      process.env.ALLOW_SEED_RESET = permisoAnterior
+    }
+  }
+
   assert.deepEqual(operaciones, ['borrar pedidos', 'borrar sesiones', 'borrar usuarios', 'crear usuarios', 'borrar productos', 'crear productos'])
 })
