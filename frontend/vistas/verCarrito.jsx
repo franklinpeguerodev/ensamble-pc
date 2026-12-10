@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCarrito, cambiarCantidad, quitarDelCarrito, vaciarCarrito, sincronizarCarrito, totalCarrito, LIMITE } from '../almacenCarrito.js'
 import { precio } from '../formato.js'
+import { peticionProtegida } from '../autenticacion.js'
 
 // Consulta el catálogo y ajusta el carrito a los precios y existencias actuales.
 async function verificar(signal) {
@@ -14,7 +15,6 @@ export default function Carrito() {
   const items = useCarrito()
   const [avisos, setAvisos] = useState([])
   const [mensaje, setMensaje] = useState('')
-  const [sinSesion, setSinSesion] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
   useEffect(() => {
@@ -26,29 +26,17 @@ export default function Carrito() {
   }, [])
 
   async function finalizar() {
-    const token = sessionStorage.getItem('token')
     setMensaje('')
-    setSinSesion(false)
-    if (!token) {
-      setMensaje('Inicia sesión con tu cuenta de cliente para finalizar la compra.')
-      setSinSesion(true)
-      return
-    }
     setOcupado(true)
     try {
       // Solo viajan ids y cantidades; el total lo calcula el servidor.
-      const respuesta = await fetch('/pedidos', {
+      const respuesta = await peticionProtegida('/pedidos', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: items.map(l => ({ producto: l.id, cantidad: l.cantidad })) })
       })
+      if (!respuesta) return
       const resultado = await respuesta.json()
-      if (respuesta.status === 401) {
-        sessionStorage.removeItem('token')
-        setMensaje('Tu sesión venció. Inicia sesión de nuevo.')
-        setSinSesion(true)
-        return
-      }
       if (!respuesta.ok) {
         setMensaje(resultado.mensaje || 'No se pudo crear el pedido.')
         // Tras un rechazo por existencias o productos eliminados, muestra al cliente los valores vigentes.
@@ -57,8 +45,8 @@ export default function Carrito() {
       }
       vaciarCarrito()
       window.location.assign('/mis-pedidos')
-    } catch {
-      setMensaje('No se pudo conectar con la tienda. Inténtalo de nuevo.')
+    } catch (error) {
+      setMensaje(error.message || 'No se pudo crear el pedido. Inténtalo de nuevo.')
     } finally {
       setOcupado(false)
     }
@@ -107,7 +95,7 @@ export default function Carrito() {
               </button>
             </div>
           </div>
-          {mensaje && <p className="mensaje-carrito" role="alert">{mensaje} {sinSesion && <a href="/cuenta">Ir a mi cuenta</a>}</p>}
+          {mensaje && <p className="mensaje-carrito" role="alert">{mensaje}</p>}
         </>
       )}
     </main>
