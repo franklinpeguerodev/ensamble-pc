@@ -35,6 +35,8 @@ Ensamble PC/
 │   ├── vistas/admin.jsx            Panel administrativo de pedidos
 │   ├── vistas/admin.css            Estilos del panel administrativo
 │   ├── almacenCarrito.js           Carrito persistente y avisos entre pestañas
+│   ├── autenticacion.js            Token, peticiones protegidas y redirección al login
+│   ├── test/                       Pruebas de sesión y de los eventos de las vistas
 │   ├── formato.js                  Formato de precios y fechas
 │   ├── estilosCarrito.css          Estilos del carrito y del historial
 │   ├── componentes/Icono.jsx       Iconos SVG compartidos por navegación y cuenta
@@ -193,6 +195,23 @@ Los tokens emitidos antes de incorporar esta colección requieren iniciar sesió
 
 En rutas protegidas, monta autenticar antes del controlador. Para las rutas administrativas, añade exigirRol('admin') después de autenticar. Las rutas de pedidos ya usan exigirRol('cliente') y toman el identificador de req.usuario._id. El middleware responde 403 cuando el rol carece de permiso.
 
+### Acceso protegido y sesión vencida
+
+`/mis-pedidos` y `/panel-admin` requieren una sesión. Al entrar sin token se ejecuta `window.location.replace('/cuenta')`, sin enviar peticiones protegidas. El carrito y el catálogo siguen disponibles sin sesión; **Finalizar compra** comprueba el token antes de enviar el pedido y redirige al login si falta.
+
+`frontend/autenticacion.js` centraliza este comportamiento con `obtenerTokenProtegido`, `manejarRespuestaProtegida` y `peticionProtegida`. Cada petición protegida vuelve a leer el token, incluso al cargar pedidos anteriores, verificar la sesión del panel, consultar pedidos administrativos, cambiar estados y crear, editar o eliminar productos.
+
+| Resultado de una operación protegida | Comportamiento de la interfaz |
+|---|---|
+| Falta el token | Redirige a `/cuenta` y no envía la petición |
+| 401: token inválido, vencido o revocado | Elimina únicamente `sessionStorage.token` y redirige a `/cuenta`, incluso si la respuesta no tiene JSON |
+| 403: rol sin permisos | Muestra **Acceso denegado** y conserva el token |
+| Error de conexión o del servidor (5xx) | Muestra el error y conserva el token |
+
+La redirección usa `location.replace` para reemplazar la entrada actual del historial: **Atrás** no debe volver inmediatamente a la pantalla protegida que acaba de redirigir. La operación se detiene al redirigir, sin mostrar éxito ni borrar el carrito de `localStorage`. Después de iniciar sesión, vuelve al carrito para completar la compra; solo una compra confirmada lo vacía.
+
+Este manejo se aplica únicamente a las peticiones protegidas de pedidos y administración. Las consultas públicas de productos mantienen su manejo de errores. El 401 de `POST /auth/login` por credenciales incorrectas sigue mostrando **Correo o contraseña incorrectos.** en el formulario. `/cuenta` conserva su propio flujo de recuperación de sesión y cierre de sesión, ya que es la pantalla de acceso.
+
 ## Productos y catálogo
 
 Módulo de Alexa Greilenny Bello Guzman y su equipo. Todos los precios son números en pesos dominicanos y la interfaz los muestra con el prefijo **RD$**. Los precios del seed son ficticios para la práctica.
@@ -255,18 +274,21 @@ La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; vé
 La interfaz administrativa de productos y el panel de pedidos están disponibles en `/panel-admin`. La interfaz permite crear, editar y eliminar productos con imágenes. Para crear o editar con archivo desde el navegador:
 
 ```js
-// formulario es el elemento <form> del actual panel.
-// Incluye input type="file" name="imagen"; obligatorio solo al crear.
-const datos = new FormData(formulario)
-const token = sessionStorage.getItem('token')
-const respuesta = await fetch('/productos', {
-  method: 'POST', // PUT /productos/:id para editar
-  headers: { Authorization: 'Bearer ' + token },
-  body: datos
-})
-const resultado = await respuesta.json()
-if (!respuesta.ok) throw new Error(resultado.mensaje)
-const producto = resultado.producto
+import { peticionProtegida } from './autenticacion.js'
+
+async function guardarProducto(formulario) {
+  // formulario es el elemento <form> del actual panel.
+  // Incluye input type="file" name="imagen"; obligatorio solo al crear.
+  const datos = new FormData(formulario)
+  const respuesta = await peticionProtegida('/productos', {
+    method: 'POST', // PUT /productos/:id para editar
+    body: datos
+  })
+  if (!respuesta) return // La sesión requiere volver al login; no continúes ni muestres éxito.
+  const resultado = await respuesta.json()
+  if (!respuesta.ok) throw new Error(resultado.mensaje)
+  return resultado.producto
+}
 ```
 
 No fijes `Content-Type` cuando envíes `FormData`: el navegador añade el separador multipart. En una edición sin reemplazo, omite el campo archivo si no se seleccionó uno. Para borrar, envía `DELETE /productos/:id` con el mismo encabezado `Authorization`. Para editar sin archivo mediante JSON, usa `Content-Type: application/json`, el token y los campos numéricos como números.
@@ -289,26 +311,45 @@ La interfaz usa `/` como entrada al catálogo público, `/catalogo` para el list
 
 La interfaz usa `/carrito` para editar cantidades y finalizar la compra y `/mis-pedidos` para consultar el historial. `/pedidos` pertenece exclusivamente a la API. Vite reenvía las solicitudes de esa API al backend durante el desarrollo.
 
-`/mis-pedidos` es una pantalla protegida: si no hay token de sesión, redirige automáticamente a `/cuenta` para iniciar sesión, sin consultar pedidos. Si el backend devuelve 401 por una sesión inválida, vencida o revocada, elimina el token y también redirige a `/cuenta`. La redirección reemplaza la entrada del historial del navegador para que **Atrás** no vuelva inmediatamente a la pantalla protegida. Un error de permisos (403) o de conexión muestra su mensaje sin cerrar la sesión.
+`/mis-pedidos` aplica las reglas de [acceso protegido y sesión vencida](#acceso-protegido-y-sesión-vencida) tanto al cargar la primera página como al pulsar **Ver pedidos anteriores**. Finalizar una compra aplica las mismas reglas y conserva el carrito al redirigir al login.
 
 | Método y ruta | Entrada | Respuesta |
 |---|---|---|
-| `POST /pedidos` | Token de cliente y JSON `{ "items": [{ "producto": "<id>", "cantidad": 2 }] }` | 201 con `pedido`; 400 por datos inválidos; 409 por productos inexistentes o stock insuficiente |
-| `GET /pedidos` | Token de cliente | 200 con `pedidos`, los últimos 100 de esa cuenta, del más reciente al más antiguo |
+| `POST /pedidos` | Token de cliente y JSON `{ "items": [{ "producto": "<id>", "cantidad": 2 }] }` | 201 con `pedido`; 400 por datos inválidos, productos inexistentes o stock insuficiente |
+| `GET /pedidos/mis-pedidos` | Token de cliente; opcionales `pagina` y `limite` (20 por defecto, máximo 100) | 200 con `pedidos`, `pagina`, `limite`, `total` y `paginas`; solo pedidos de esa cuenta, del más reciente al más antiguo |
 | `GET /pedidos/:id` | Token de cliente e identificador del pedido | 200 con `pedido`; 400 por identificador inválido; 404 por pedido inexistente o ajeno |
 
-Todas las rutas requieren `Authorization: Bearer <token>`: sin sesión válida devuelven 401 y con una cuenta de administrador devuelven 403. El servidor acepta hasta 50 entradas, agrupa identificadores repetidos y permite hasta 99 unidades por producto. Ignora precios, totales e identificadores de usuario enviados por el navegador: consulta los productos y toma el cliente de la sesión. El pedido conserva nombre, imagen, precio y subtotal de cada línea, total, fecha y estado inicial `pendiente`.
+Todas las rutas requieren `Authorization: Bearer <token>`: sin sesión válida devuelven 401. Crear pedidos y consultar `/pedidos/mis-pedidos` requiere una cuenta cliente; una cuenta admin recibe 403 en esas dos operaciones. El administrador puede consultar `/pedidos` y `/admin/pedidos`. El servidor acepta hasta 50 entradas, agrupa identificadores repetidos y permite hasta 99 unidades por producto. Ignora precios, totales e identificadores de usuario enviados por el navegador: consulta los productos y toma el cliente de la sesión. El pedido conserva nombre, imagen, precio y subtotal de cada línea, total, fecha y estado inicial `pendiente`.
 
 El stock se descuenta con una condición atómica por producto que impide valores negativos. Si falla una reserva posterior o la creación del pedido, se intenta devolver el stock reservado. Esta compensación no es una transacción entre documentos: una interrupción del proceso o un fallo de base de datos durante la devolución puede requerir conciliación.
 
 ### Probar el flujo de compra
 
 1. Sin sesión, agrega productos desde las tarjetas y el detalle. Comprueba el contador, recarga y abre **Carrito**: conserva las cantidades. Prueba sumar, restar, quitar y vaciar; no debe permitir superar las existencias.
-2. Pulsa **Finalizar compra** sin sesión: debe pedir iniciar sesión. Accede con el cliente de prueba, vuelve al carrito y finaliza. Debe vaciarse el carrito y abrir **Mis pedidos** con cantidades, total en RD$ y estado **Pendiente**. El stock del catálogo debe disminuir.
+2. Pulsa **Finalizar compra** sin sesión: debe redirigir automáticamente a `/cuenta` y conservar el carrito. Accede con el cliente de prueba, vuelve al carrito y finaliza. Debe vaciarse el carrito y abrir **Mis pedidos** con cantidades, total en RD$ y estado **Pendiente**. El stock del catálogo debe disminuir.
 3. Registra otro cliente: su historial debe estar vacío y consultar el identificador del pedido anterior mediante la API debe devolver 404. Una cuenta admin recibe 403 al crear o consultar pedidos.
-4. Prueba cambiar precio o stock con la API administrativa y vuelve a abrir el carrito: informa los ajustes. Si otro cliente agota un producto después de la verificación, finalizar devuelve 409 y actualiza el carrito.
+4. Prueba cambiar precio o stock con la API administrativa y vuelve a abrir el carrito: informa los ajustes. Si otro cliente agota un producto después de la verificación, finalizar devuelve 400 y actualiza el carrito.
 5. En una base exclusiva de pruebas, repite `npm run seed` desde `backend/`: elimina los pedidos anteriores y restaura las cuentas y los seis productos.
 
 ### Pruebas automatizadas
 
-Desde `frontend/`, ejecuta `npm run build`; después, desde `backend/`, ejecuta `npm test`. Las pruebas HTTP comprueban las rutas de producción, las fotos locales, los permisos, el cálculo del pedido, el aislamiento del historial, la compensación del stock y la limpieza del seed. Usan persistencia simulada y no se conectan a MongoDB ni modifican la base configurada. La prueba de rutas de producción necesita que exista la compilación de `frontend/dist`.
+Desde `frontend/`, ejecuta `npm test` y `npm run build`; después, desde `backend/`, ejecuta `npm test`.
+
+Las pruebas del frontend comprueban el módulo de autenticación y ejecutan los efectos y eventos reales de las vistas con hooks, almacenamiento y respuestas de red simulados, sin dependencias nuevas. No son pruebas del DOM ni del historial real del navegador. Las pruebas HTTP del backend usan JWT y middleware reales con persistencia simulada; no se conectan a MongoDB ni modifican la base configurada. Comprueban las rutas de producción, fotos, permisos, tokens inválidos/vencidos/revocados, cálculo del pedido, paginación del historial, devolución de stock y limpieza del seed. La prueba de rutas de producción necesita que exista `frontend/dist`.
+
+### Escenarios de autenticación comprobados
+
+| Escenario | Comprobación automatizada |
+|---|---|
+| Abrir Mis pedidos o el panel sin token | Se llama a `replace('/cuenta')` sin consultar la API |
+| Token inválido, vencido o revocado | La API responde 401; la vista elimina el token y solicita la redirección |
+| Sesión perdida antes de cargar más pedidos o guardar cambios administrativos | Detiene la operación, redirige y no muestra éxito |
+| Entrar al panel con cuenta cliente o recibir 403 en una operación | Muestra acceso denegado, sin borrar el token |
+| Backend inaccesible o respuesta 500 | Muestra un mensaje; conserva sesión, carrito y datos del formulario |
+| Finalizar compra sin token o con respuesta 401 | Redirige y conserva el carrito; sin token no envía el pedido |
+| Credenciales incorrectas en login | Conserva el mensaje en el formulario, sin redirigir |
+| Respuesta 401 de una consulta pública de productos | Conserva el token, sin aplicar la redirección protegida |
+
+Verificación del 10 de diciembre de 2026: **65 pruebas del frontend y 21 del backend aprobadas**, además de `npm run build`. En navegador se comprobó la entrada sin token a `/mis-pedidos` y `/panel-admin`: ambas redirigen a `/cuenta`; **Atrás** vuelve al catálogo sin reabrir la pantalla protegida.
+
+Para repetir los demás escenarios manualmente con la API y una base de pruebas, usa un token vencido o revoca la sesión desde otra pestaña antes de cargar pedidos anteriores, cambiar un estado o crear/editar/eliminar un producto. Repite con una cuenta cliente en el panel y con el backend detenido. Comprueba también el carrito tras el login y el mensaje de credenciales incorrectas. Esos escenarios están cubiertos por las pruebas automatizadas; no se han ejecutado manualmente contra MongoDB en esta verificación.
