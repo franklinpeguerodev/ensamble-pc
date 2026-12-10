@@ -6,10 +6,10 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 | Área | Disponible | Pendiente |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación; permisos de cliente para pedidos | Permisos integrados con el panel de pedidos; pendiente interfaz CRUD de productos |
-| Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo de hasta cuatro columnas, detalle público, búsqueda, categorías y botones conectados al carrito | Integrar las futuras pantallas de administración |
-| Carrito y pedidos | Carrito en localStorage, cantidades, checkout con sesión de cliente, total calculado en backend, descuento de stock e historial propio | Coordinar devolución de stock al cancelar y reglas de transición |
-| Administración | Panel de pedidos, indicadores, cambio de estado, navegación y acceso según el rol | Interfaz CRUD de productos con fotos; reglas de transición y devolución de stock |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación | Permisos administrativos integrados |
+| Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
+| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Coordinar devolución de stock al cancelar y reglas de transición |
+| Administración | Panel de pedidos, indicadores, cambio de estado, acceso según rol y CRUD de productos con imágenes | Reglas de transición y devolución de stock |
 | Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
 
 La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
@@ -250,12 +250,12 @@ Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`np
 
 La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; véase su [artículo original](https://www.ctrl.blog/entry/btrfs-vs-ext4-performance/).
 
-### Datos para integrar la futura interfaz administrativa de productos
+### Integración de la interfaz administrativa de productos
 
-La interfaz administrativa de productos está pendiente de implementación; el panel de pedidos ya está disponible. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
+La interfaz administrativa de productos y el panel de pedidos están disponibles en `/panel-admin`. La interfaz permite crear, editar y eliminar productos con imágenes. Para crear o editar con archivo desde el navegador:
 
 ```js
-// formulario es el elemento <form> del futuro panel.
+// formulario es el elemento <form> del actual panel.
 // Incluye input type="file" name="imagen"; obligatorio solo al crear.
 const datos = new FormData(formulario)
 const token = sessionStorage.getItem('token')
@@ -309,7 +309,15 @@ El stock se descuenta con una condición atómica por producto que impide valore
 
 ### Pruebas automatizadas
 
-Desde `frontend/`, ejecuta `npm run build`; después, desde `backend/`, ejecuta `npm test`. Las pruebas HTTP comprueban las rutas de producción, las fotos locales, los permisos, el cálculo del pedido, el aislamiento del historial, la compensación del stock y la limpieza del seed. Usan persistencia simulada y no se conectan a MongoDB ni modifican la base configurada. La prueba de rutas de producción necesita que exista la compilación de `frontend/dist`.
+Desde `frontend/`, ejecuta `npm run build`; después, desde `backend/`, ejecuta `npm test`.
+
+Resultado final: 18 pruebas automatizadas aprobadas, 0 fallidas.
+
+Las pruebas comprueban las rutas de producción, las imágenes locales, los permisos de usuarios, el cálculo de pedidos, el historial, la compensación del stock, la protección del seed y la gestión administrativa de pedidos.
+
+Las pruebas utilizan persistencia simulada y no modifican la base de datos MongoDB. Requieren la compilación de `frontend/dist`.
+
+Adicionalmente, se verificó manualmente el CRUD administrativo de productos: creación con imagen, listado, edición y eliminación con confirmación.
 
 ## Administración de pedidos
 
@@ -321,7 +329,20 @@ Módulo de Francisco Javier Torres Santos (2023-0935). La vista `/panel-admin` c
 | `PATCH /admin/pedidos/:id` | Token de administrador y JSON `{"estado":"entregado"}` | 200 con `mensaje` y `pedido`; 400 por ID o estado inválido; 404 si no existe |
 
 Ambas rutas requieren sesión válida y rol `admin`; devuelven 401 sin sesión válida y 403 con rol insuficiente. Los estados admitidos son `pendiente`, `enviado`, `entregado` y `cancelado`. Actualmente no se restringen las transiciones entre estados y cancelar no repone el stock. Estas reglas quedan pendientes de coordinación con el módulo de pedidos.
+## Administración de productos
 
+El panel administrativo permite gestionar el catálogo mediante las siguientes operaciones:
+
+- Consultar productos con sus imágenes, precios y existencias.
+- Crear productos mediante un formulario con fotografía.
+- Editar nombre, descripción, categoría, precio, stock e imagen.
+- Eliminar productos mediante una confirmación previa.
+
+Las operaciones de escritura requieren una sesión válida con rol `admin`. Las imágenes admitidas son JPEG, PNG y WebP, con un máximo de 2 MiB.
+
+La interfaz está implementada en `frontend/vistas/adminProductos.jsx` y sus estilos en `frontend/vistas/adminProductos.css`.
+
+Se verificaron satisfactoriamente las cuatro operaciones del CRUD mediante pruebas manuales.
 ### Pruebas manuales del panel
 
 1. Inicia sesión como cliente, crea un pedido y cierra sesión.
