@@ -120,6 +120,20 @@ export default function Cuenta() {
             </div>
           </dl>
           <div className="perfil-acciones">
+
+            {/* Acceso exclusivo al panel administrativo */}
+            {usuario.rol === 'admin' && (
+              <button
+                className="cuenta-boton cuenta-primario"
+                type="button"
+                disabled={ocupado}
+                onClick={() => window.location.assign('/panel-admin')}
+              >
+                <Icono nombre="escudo" />
+                Panel administrativo
+              </button>
+            )}
+
             <button className="perfil-salir" disabled={ocupado} onClick={salir}>
               <Icono nombre="salir" />{ocupado ? 'Cerrando sesión…' : 'Cerrar sesión'}
             </button>
@@ -167,4 +181,3 @@ export default function Cuenta() {
     </main>
   )
 }
-

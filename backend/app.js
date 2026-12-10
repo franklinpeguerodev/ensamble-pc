@@ -10,6 +10,7 @@ const { carpeta } = require('./middlewares/imagen')
 const app = express()
 app.use(express.json())
 app.use('/auth', require('./routes/auth'))
+app.use('/admin', require('./routes/admin'))
 app.use('/productos', require('./routes/productos'))
 app.use('/productos', (req, res) => res.status(404).json({ mensaje: 'Ruta de productos no encontrada.' }))
 app.use('/pedidos', require('./routes/rutasPedidos'))
@@ -18,7 +19,7 @@ app.use('/uploads', express.static(carpeta, { fallthrough: false, dotfiles: 'den
   res.set('X-Content-Type-Options', 'nosniff')
 } }))
 app.use(express.static(path.join(__dirname, '../frontend/dist')))
-app.get(['/', '/catalogo', '/catalogo/:id', '/cuenta', '/carrito', '/mis-pedidos'], (req, res) => {
+app.get(['/', '/catalogo', '/catalogo/:id', '/cuenta', '/carrito', '/mis-pedidos', '/panel-admin'], (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/dist/index.html'))
 })
 app.use((error, req, res, next) => {
