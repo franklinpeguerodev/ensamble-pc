@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port,
       strictPort: true,
-      proxy: Object.fromEntries(['/auth', '/productos', '/uploads'].map(ruta =>
+      proxy: Object.fromEntries(['/auth', '/productos', '/pedidos', '/uploads'].map(ruta =>
         [ruta, 'http://127.0.0.1:' + (PORT || '3000')]))
     }
   }

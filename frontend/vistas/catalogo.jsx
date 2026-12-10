@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useCarrito, agregarAlCarrito, LIMITE } from '../almacenCarrito.js'
 
 // Reutiliza el formato dominicano para que catálogo y detalle presenten los precios igual.
 const formato = new Intl.NumberFormat('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -40,12 +41,17 @@ function Foto({ producto, grande = false }) {
   )
 }
 
-function Agregar({ stock }) {
-  // La integración se deja al responsable del módulo Carrito y pedidos.
-  return <button className="boton agregar" type="button" disabled
-    title={stock === 0 ? 'Este producto está agotado.' : 'El módulo de carrito está pendiente de integración.'}>
-    {stock === 0 ? 'Agotado' : 'Agregar al carrito'}
-  </button>
+function Agregar({ producto }) {
+  // El carrito vive en localStorage; el servidor vuelve a validar precios y existencias al crear el pedido.
+  const enCarrito = useCarrito().find(linea => linea.id === producto._id)?.cantidad || 0
+  const agotado = producto.stock === 0
+  const completo = enCarrito >= Math.min(producto.stock, LIMITE)
+  return <>
+    <button className="boton agregar" type="button" disabled={agotado || completo} onClick={() => agregarAlCarrito(producto)}>
+      {agotado ? 'Agotado' : completo ? 'Máximo en el carrito' : 'Agregar al carrito'}
+    </button>
+    {enCarrito > 0 && <span className="en-carrito" role="status">{enCarrito} en el carrito · <a href="/carrito">Ver carrito</a></span>}
+  </>
 }
 
 function ErrorConsulta({ mensaje, reintentar, titulo = 'No pudimos cargar los productos' }) {
@@ -110,7 +116,6 @@ export function Catalogo() {
           <p className="conteo-productos" role="status">
             {!cargando && !error && `${datos.productos.length} ${datos.productos.length === 1 ? 'producto' : 'productos'}`}
           </p>
-          <p className="aviso-carrito">Agregar al carrito estará disponible al integrar el módulo de carrito.</p>
         </div>
         {cargando ? <p className="estado" role="status">Cargando productos.</p> : error ? <ErrorConsulta mensaje={error} reintentar={reintentar} /> :
           !datos.productos.length ? <div className="estado"><h2>No encontramos productos</h2><p>Prueba otro nombre o cambia la categoría.</p>
@@ -131,7 +136,7 @@ export function Catalogo() {
                     </p>
                     <div className="producto-compra">
                       <p className="precio"><span>Precio</span>{precio(producto.precio)}</p>
-                      <Agregar stock={producto.stock} />
+                      <Agregar producto={producto} />
                     </div>
                   </div>
                 </article>
@@ -170,8 +175,8 @@ export function Detalle({ id }) {
                 <p className="descripcion">{producto.descripcion}</p>
               </section>
               <div className="detalle-acciones">
-                <Agregar stock={producto.stock} />
-                <p className="aviso-carrito">{producto.stock === 0 ? 'Este producto no está disponible para compra.' : 'Agregar estará disponible al integrar el módulo de carrito.'}</p>
+                <Agregar producto={producto} />
+                <p className="aviso-carrito">{producto.stock === 0 ? 'Este producto no está disponible para compra.' : 'Puedes revisar las cantidades y finalizar la compra desde el carrito.'}</p>
               </div>
             </div>
           </article>

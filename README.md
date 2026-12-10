@@ -6,13 +6,15 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 | Área | Disponible | Pendiente |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación | Integrar los permisos con las futuras pantallas de administración y pedidos |
-| Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo y detalle públicos con búsqueda y categorías | Conectar los botones de agregar al carrito |
-| Carrito y pedidos | Sin implementar | Carrito en localStorage, modelo Pedido, creación con total calculado en backend, descuento de stock e historial exclusivo del cliente |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación; permisos de cliente para pedidos | Integrar los permisos con las futuras pantallas de administración |
+| Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo de hasta cuatro columnas, detalle público, búsqueda, categorías y botones conectados al carrito | Integrar las futuras pantallas de administración |
+| Carrito y pedidos | Carrito en localStorage, cantidades, checkout con sesión de cliente, total calculado en backend, descuento de stock e historial propio | Cambios de estado desde el futuro panel de administración |
 | Administración | Sin implementar | Panel de productos con fotos, listado de pedidos y cambio de estado; navegación y acceso según el rol |
-| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales | Completar integrantes, integrar la limpieza de pedidos en el seed, preparar el informe PDF y verificar el ZIP en otra computadora |
+| Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
 
-La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito, los pedidos y el panel todavía no están disponibles en la interfaz.
+La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel administrativo sigue pendiente.
+
+El único backend está en `backend/`: ejecuta sus comandos desde esa carpeta. Las dependencias se instalan con `npm install` en `backend/` y `frontend/`; no se incluyen carpetas ni archivos comprimidos de `node_modules`.
 
 ## Arquitectura y carpetas
 
@@ -25,9 +27,14 @@ Ensamble PC/
 │
 ├── frontend/                       Interfaz en React
 │   ├── index.html                  Página que carga la aplicación
-│   ├── app.jsx                     Navegación entre catálogo, detalle y cuenta
+│   ├── app.jsx                     Navegación entre catálogo, detalle, cuenta, carrito e historial
 │   ├── vistas/cuenta.jsx           Registro, inicio de sesión y perfil
 │   ├── vistas/catalogo.jsx         Catálogo público y detalle de producto
+│   ├── vistas/verCarrito.jsx       Cantidades, sincronización y finalización de compra
+│   ├── vistas/historial.jsx        Historial exclusivo del cliente
+│   ├── almacenCarrito.js           Carrito persistente y avisos entre pestañas
+│   ├── formato.js                  Formato de precios y fechas
+│   ├── estilosCarrito.css          Estilos del carrito y del historial
 │   ├── componentes/Icono.jsx       Iconos SVG compartidos por navegación y cuenta
 │   ├── public/isotipo.svg          Icono de marca y favicon
 │   ├── app.css                     Estilos del catálogo y navegación
@@ -44,11 +51,15 @@ Ensamble PC/
 │   ├── models/Sesion.js            Sesiones, revocación y vencimiento
 │   ├── middlewares/auth.js         Verificación de sesión y permisos
 │   ├── models/Producto.js          Datos y validación de productos
+│   ├── models/Pedido.js            Productos comprados, total, estado y cliente
+│   ├── controllers/gestionPedidos.js Creación, stock e historial de pedidos
+│   ├── routes/rutasPedidos.js      API de pedidos protegida por sesión y rol
 │   ├── controllers/productos.js    CRUD, búsqueda y categorías
 │   ├── routes/productos.js         API pública y escrituras administrativas
 │   ├── middlewares/imagen.js       Recepción y validación de fotos con multer
 │   ├── uploads/                    Fotos locales incluidas en el ZIP
 │   ├── seed.js                     Cuentas y seis productos de prueba
+│   ├── test/integracion.test.js    Pruebas HTTP con persistencia simulada
 │   ├── .env.example                Plantilla de conexión, puerto y ajustes de sesión
 │   └── .env                        Configuración local; no se distribuye
 │
@@ -129,7 +140,7 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
    | `JWT_EXPIRES_IN` | El tiempo que dura una sesión. Escribe una cantidad seguida de su unidad, como `m` para minutos o `h` para horas. |
 
 4. En el Explorador de archivos de Windows, entra en la carpeta `backend`. Haz clic en la barra de direcciones, escribe `cmd` y pulsa **Enter**. En la ventana que se abre, escribe `npm install`, pulsa **Enter** y espera a que termine.
-5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso reemplaza sus usuarios y productos y elimina sus sesiones. En la misma ventana, ejecuta `npm run seed`. Cuando veas **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. La limpieza de pedidos queda pendiente de integrar ese módulo.
+5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana, ejecuta `npm run seed`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
 6. En la carpeta `frontend`, copia `.env.example` como `.env` si aún no tienes ese archivo. La variable `FRONTEND_PORT` indica el puerto donde abrirás la tienda en el navegador. Puedes usar el de la plantilla o elegir otro disponible, distinto al del backend.
 7. En el Explorador, entra en la carpeta `frontend`. Abre otra ventana escribiendo `cmd` en la barra de direcciones y pulsando **Enter**. Ejecuta `npm install` en esa ventana y deja las dos abiertas.
 
@@ -175,7 +186,7 @@ Cada login crea un documento en la colección `sesiones`, con el usuario, las fe
 
 Los tokens emitidos antes de incorporar esta colección requieren iniciar sesión nuevamente.
 
-En rutas protegidas, monta autenticar antes del controlador. Para las rutas administrativas, añade exigirRol('admin') después de autenticar. Para crear pedidos y consultar el historial, usa exigirRol('cliente') y toma el identificador de req.usuario._id. El middleware responde 403 cuando el rol carece de permiso.
+En rutas protegidas, monta autenticar antes del controlador. Para las rutas administrativas, añade exigirRol('admin') después de autenticar. Las rutas de pedidos ya usan exigirRol('cliente') y toman el identificador de req.usuario._id. El middleware responde 403 cuando el rol carece de permiso.
 
 ## Productos y catálogo
 
@@ -234,7 +245,7 @@ Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`np
 
 La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; véase su [artículo original](https://www.ctrl.blog/entry/btrfs-vs-ext4-performance/).
 
-### Datos para integrar el futuro panel y checkout
+### Datos para integrar el futuro panel
 
 El panel está pendiente de implementación. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
 
@@ -255,16 +266,44 @@ const producto = resultado.producto
 
 No fijes `Content-Type` cuando envíes `FormData`: el navegador añade el separador multipart. En una edición sin reemplazo, omite el campo archivo si no se seleccionó uno. Para borrar, envía `DELETE /productos/:id` con el mismo encabezado `Authorization`. Para editar sin archivo mediante JSON, usa `Content-Type: application/json`, el token y los campos numéricos como números.
 
-Carrito y pedidos quedan a cargo de su responsable: **no se implementa almacenamiento, eventos ni contrato de agregar al carrito**. Catálogo y detalle comparten el componente visual `Agregar`; el botón queda deshabilitado con un aviso de integración pendiente, y con stock cero indica **Agotado**. Queda pendiente conectar ambos botones al contrato que decida ese módulo y comprobar el flujo completo. Checkout deberá consultar el producto por `_id` y validar precio y stock contra MongoDB en el servidor al crear el pedido; el catálogo no reserva ni descuenta stock.
+Catálogo y detalle comparten el componente `Agregar`, conectado a `agregarAlCarrito` de `frontend/almacenCarrito.js`. El carrito se guarda bajo la clave `carrito` de localStorage y se sincroniza entre pestañas. Los botones respetan el stock y el máximo de 99 unidades por producto; con stock cero indican **Agotado**. Agregar al carrito no reserva existencias: el backend valida el precio y descuenta el stock al crear el pedido.
 
 ### Probar catálogo y detalle
 
 1. Sigue la instalación local y `npm run seed` descritos arriba. Para MongoDB local puedes usar una base exclusiva como `mongodb://127.0.0.1:27017/ensamble_pc_pruebas`. Completa la conexión y `JWT_SECRET` en tu `.env`; no lo subas a Git.
-2. Arranca backend y frontend con `npm run dev` en sus respectivas carpetas. Abre la raíz `/`: la URL debe pasar a `/catalogo` y mostrar los seis productos sin pedir iniciar sesión. También puedes abrir `/catalogo` directamente. Debes ver la cabecera con la marca, los enlaces **Catálogo** y **Mi cuenta**, y el listado con foto, nombre, precio RD$, categoría y stock.
+2. Arranca backend y frontend con `npm run dev` en sus respectivas carpetas. Abre la raíz `/`: la URL debe pasar a `/catalogo` y mostrar los seis productos sin pedir iniciar sesión. También puedes abrir `/catalogo` directamente. Debes ver la cabecera con la marca, los enlaces **Catálogo**, **Mis pedidos**, **Carrito** y **Mi cuenta**, y tarjetas con foto, nombre, precio RD$, categoría y stock. En una pantalla de PC amplia se muestran hasta cuatro productos por fila; la cuadrícula se adapta al espacio disponible.
 3. Escribe `SSD`, selecciona `Almacenamiento` y pulsa **Buscar**: aparecen dos resultados. Cambia a `Accesorios` y pulsa **Buscar**: aparece el estado vacío. Usa **Limpiar** para volver a los seis productos.
 4. Pulsa el nombre o la fotografía de un producto: `/catalogo/<id>` muestra foto, descripción, precio y stock. Recarga esa dirección y `/catalogo` directamente; deben seguir funcionando. Entra en **Mi cuenta** y vuelve con **Catálogo**. El usuario cliente solo consulta productos; crear, editar y borrar requieren admin en la API. Las pantallas de administración corresponden a otro módulo.
-5. Para probar agotados, usa la API con admin y cambia `stock` a `0`; al recargar el detalle, el botón debe indicar **Agotado**. El resto muestra el aviso de carrito pendiente. Vuelve a ejecutar el seed para restaurar los datos de prueba.
+5. Para probar agotados, usa la API con admin y cambia `stock` a `0`; al recargar el detalle, el botón debe indicar **Agotado**. Los productos con existencias permiten agregar al carrito hasta alcanzar el stock o el límite de 99 unidades. Vuelve a ejecutar el seed para restaurar los datos de prueba.
 6. Con el catálogo abierto, detén el backend, cambia el texto de búsqueda por uno diferente y pulsa **Buscar**, o recarga la página: debe aparecer un error con **Reintentar**. Pulsar **Buscar** con los mismos filtros no genera otra consulta. Arranca el backend de nuevo y pulsa **Reintentar**. Durante las peticiones se muestra el estado de carga.
-7. Desde frontend ejecuta `npm run build`. Después, el backend sirve `frontend/dist` con el mismo origen para interfaz y API. Comprueba también las direcciones directas `/catalogo`, `/catalogo/<id>` y `/cuenta` desde el puerto del backend. `vite preview` no configura proxy de API: para verificar la compilación completa usa el backend.
+7. Desde frontend ejecuta `npm run build`. Después, el backend sirve `frontend/dist` con el mismo origen para interfaz y API. Comprueba también las direcciones directas `/catalogo`, `/catalogo/<id>`, `/cuenta`, `/carrito` y `/mis-pedidos` desde el puerto del backend. `vite preview` no configura proxy de API: para verificar la compilación completa usa el backend.
 
 La interfaz usa `/` como entrada al catálogo público, `/catalogo` para el listado, `/catalogo/<id>` para el detalle y `/cuenta` para registro, login, perfil y cierre de sesión. La entrada desde `/` cambia la URL sin recargar ni añadir un paso al historial y conserva los parámetros de búsqueda y el ancla. Después del login también se abre `/catalogo`; el perfil se consulta desde **Mi cuenta**. `/productos` pertenece solo a la API. Las vistas React están en `frontend/vistas/`, separadas de las URLs de navegación, y los iconos compartidos en `frontend/componentes/`. `app.css` define los estilos generales, del catálogo y de la cabecera; `cuenta.css` define los formularios y el perfil, con clases `.cuenta`, `.cuenta-*`, `.pagina-perfil` y `.perfil-*`.
+
+## Carrito y pedidos
+
+La interfaz usa `/carrito` para editar cantidades y finalizar la compra y `/mis-pedidos` para consultar el historial. `/pedidos` pertenece exclusivamente a la API. Vite reenvía las solicitudes de esa API al backend durante el desarrollo.
+
+`/mis-pedidos` es una pantalla protegida: si no hay token de sesión, redirige automáticamente a `/cuenta` para iniciar sesión, sin consultar pedidos. Si el backend devuelve 401 por una sesión inválida, vencida o revocada, elimina el token y también redirige a `/cuenta`. La redirección reemplaza la entrada del historial del navegador para que **Atrás** no vuelva inmediatamente a la pantalla protegida. Un error de permisos (403) o de conexión muestra su mensaje sin cerrar la sesión.
+
+| Método y ruta | Entrada | Respuesta |
+|---|---|---|
+| `POST /pedidos` | Token de cliente y JSON `{ "items": [{ "producto": "<id>", "cantidad": 2 }] }` | 201 con `pedido`; 400 por datos inválidos; 409 por productos inexistentes o stock insuficiente |
+| `GET /pedidos` | Token de cliente | 200 con `pedidos`, los últimos 100 de esa cuenta, del más reciente al más antiguo |
+| `GET /pedidos/:id` | Token de cliente e identificador del pedido | 200 con `pedido`; 400 por identificador inválido; 404 por pedido inexistente o ajeno |
+
+Todas las rutas requieren `Authorization: Bearer <token>`: sin sesión válida devuelven 401 y con una cuenta de administrador devuelven 403. El servidor acepta hasta 50 entradas, agrupa identificadores repetidos y permite hasta 99 unidades por producto. Ignora precios, totales e identificadores de usuario enviados por el navegador: consulta los productos y toma el cliente de la sesión. El pedido conserva nombre, imagen, precio y subtotal de cada línea, total, fecha y estado inicial `pendiente`.
+
+El stock se descuenta con una condición atómica por producto que impide valores negativos. Si falla una reserva posterior o la creación del pedido, se intenta devolver el stock reservado. Esta compensación no es una transacción entre documentos: una interrupción del proceso o un fallo de base de datos durante la devolución puede requerir conciliación.
+
+### Probar el flujo de compra
+
+1. Sin sesión, agrega productos desde las tarjetas y el detalle. Comprueba el contador, recarga y abre **Carrito**: conserva las cantidades. Prueba sumar, restar, quitar y vaciar; no debe permitir superar las existencias.
+2. Pulsa **Finalizar compra** sin sesión: debe pedir iniciar sesión. Accede con el cliente de prueba, vuelve al carrito y finaliza. Debe vaciarse el carrito y abrir **Mis pedidos** con cantidades, total en RD$ y estado **Pendiente**. El stock del catálogo debe disminuir.
+3. Registra otro cliente: su historial debe estar vacío y consultar el identificador del pedido anterior mediante la API debe devolver 404. Una cuenta admin recibe 403 al crear o consultar pedidos.
+4. Prueba cambiar precio o stock con la API administrativa y vuelve a abrir el carrito: informa los ajustes. Si otro cliente agota un producto después de la verificación, finalizar devuelve 409 y actualiza el carrito.
+5. En una base exclusiva de pruebas, repite `npm run seed` desde `backend/`: elimina los pedidos anteriores y restaura las cuentas y los seis productos.
+
+### Pruebas automatizadas
+
+Desde `frontend/`, ejecuta `npm run build`; después, desde `backend/`, ejecuta `npm test`. Las pruebas HTTP comprueban las rutas de producción, las fotos locales, los permisos, el cálculo del pedido, el aislamiento del historial, la compensación del stock y la limpieza del seed. Usan persistencia simulada y no se conectan a MongoDB ni modifican la base configurada. La prueba de rutas de producción necesita que exista la compilación de `frontend/dist`.

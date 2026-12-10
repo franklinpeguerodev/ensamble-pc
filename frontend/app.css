@@ -61,6 +61,7 @@ a {
 .navegacion {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 36px;
   max-width: 1240px;
   min-height: 66px;
@@ -532,7 +533,11 @@ a {
 .catalogo .producto-compra { margin-top: auto; padding-top: .55rem; border-top: 1px solid #e8edf4; }
 .catalogo .precio { margin: 0 0 .75rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.3; overflow-wrap: anywhere; }
 .catalogo .precio span { display: block; color: var(--texto-secundario); font-size: .75rem; font-weight: normal; }
-.catalogo .agregar { width: 100%; background: var(--fondo); color: var(--texto-secundario); }
+.catalogo .agregar { width: 100%; border-color: var(--azul); background: var(--azul); color: white; font-weight: 700; }
+.catalogo .agregar:hover:not(:disabled) { background: #194dc7; }
+.catalogo .agregar:disabled { border-color: var(--borde); background: var(--fondo); color: var(--texto-secundario); }
+.detalle .agregar:not(:disabled) { border-color: var(--azul); background: var(--azul); color: white; }
+.detalle .agregar:hover:not(:disabled) { background: #194dc7; }
 
 @media (max-width: 640px) {
   .catalogo .filtros { max-width: none; }
