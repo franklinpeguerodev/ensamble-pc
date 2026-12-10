@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './adminProductos.css'
+import { peticionProtegida } from '../autenticacion.js'
 
 const formularioInicial = {
   nombre: '',
@@ -20,14 +21,8 @@ export default function AdminProductos() {
   const [autorizado, setAutorizado] = useState(false)
   const [claveImagen, setClaveImagen] = useState(0)
 
-  function headers() {
-    return {
-      Authorization: 'Bearer ' + sessionStorage.getItem('token')
-    }
-  }
-
-  async function cargarProductos() {
-    const respuesta = await fetch('/productos')
+  async function cargarProductos(signal) {
+    const respuesta = await fetch('/productos', { signal })
     if (!respuesta.ok) {
       throw new Error('No se pudieron cargar los productos.')
     }
@@ -37,12 +32,14 @@ export default function AdminProductos() {
   }
 
   useEffect(() => {
+    const controller = new AbortController()
     async function iniciar() {
       try {
-        const respuesta = await fetch('/auth/sesion', {
-          headers: headers()
+        const respuesta = await peticionProtegida('/auth/sesion', {
+          signal: controller.signal
         })
 
+        if (!respuesta) return
         if (!respuesta.ok) {
           throw new Error('Debes iniciar sesión como administrador.')
         }
@@ -50,19 +47,20 @@ export default function AdminProductos() {
         const datos = await respuesta.json()
 
         if (datos.usuario.rol !== 'admin') {
-          throw new Error('No tienes permisos de administrador.')
+          throw new Error('Acceso denegado. No tienes permisos de administrador.')
         }
 
         setAutorizado(true)
-        await cargarProductos()
+        await cargarProductos(controller.signal)
       } catch (error) {
-        setMensaje(error.message)
+        if (!controller.signal.aborted) setMensaje(error.message)
       } finally {
-        setCargando(false)
+        if (!controller.signal.aborted) setCargando(false)
       }
     }
 
     iniciar()
+    return () => controller.abort()
   }, [])
 
   function cambiarCampo(evento) {
@@ -113,15 +111,15 @@ export default function AdminProductos() {
         datos.append('imagen', imagen)
       }
 
-      const respuesta = await fetch(
+      const respuesta = await peticionProtegida(
         editando ? `/productos/${editando}` : '/productos',
         {
           method: editando ? 'PUT' : 'POST',
-          headers: headers(),
           body: datos
         }
       )
 
+      if (!respuesta) return
       const resultado = await respuesta.json()
 
       if (!respuesta.ok) {
@@ -158,11 +156,11 @@ export default function AdminProductos() {
     setMensaje('')
 
     try {
-      const respuesta = await fetch(`/productos/${producto._id}`, {
-        method: 'DELETE',
-        headers: headers()
+      const respuesta = await peticionProtegida(`/productos/${producto._id}`, {
+        method: 'DELETE'
       })
 
+      if (!respuesta) return
       const resultado = await respuesta.json()
 
       if (!respuesta.ok) {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './admin.css'
 import AdminProductos from './adminProductos.jsx'
+import { peticionProtegida } from '../autenticacion.js'
 
 const estados = [
   'pendiente',
@@ -21,15 +22,15 @@ export default function Admin() {
     setMensaje('')
 
     try {
-      const respuesta = await fetch(`/admin/pedidos/${id}`, {
+      const respuesta = await peticionProtegida(`/admin/pedidos/${id}`, {
         method: 'PATCH',
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + sessionStorage.getItem('token')
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ estado })
       })
 
+      if (!respuesta) return
       const resultado = await respuesta.json()
 
       if (!respuesta.ok) {
@@ -51,29 +52,15 @@ export default function Admin() {
   }
 
   useEffect(() => {
-    const token = sessionStorage.getItem('token')
-
-    if (!token) {
-      setMensaje('Debes iniciar sesión como administrador.')
-      setCargando(false)
-      return
-    }
-
     const controller = new AbortController()
 
     async function cargarPedidos() {
       try {
-        const headers = { Authorization: 'Bearer ' + token }
-
-        const sesion = await fetch('/auth/sesion', {
-          headers,
+        const sesion = await peticionProtegida('/auth/sesion', {
           signal: controller.signal
         })
 
-        if (sesion.status === 401) {
-          sessionStorage.removeItem('token')
-          throw new Error('Tu sesión venció. Inicia sesión nuevamente.')
-        }
+        if (!sesion) return
 
         if (!sesion.ok) {
           throw new Error('No se pudo verificar la sesión.')
@@ -82,16 +69,16 @@ export default function Admin() {
         const datos = await sesion.json()
 
         if (datos.usuario.rol !== 'admin') {
-          throw new Error('No tienes permisos de administrador.')
+          throw new Error('Acceso denegado. No tienes permisos de administrador.')
         }
 
         setUsuario(datos.usuario)
 
-        const respuesta = await fetch('/admin/pedidos', {
-          headers,
+        const respuesta = await peticionProtegida('/admin/pedidos', {
           signal: controller.signal
         })
 
+        if (!respuesta) return
         if (!respuesta.ok) {
           throw new Error('No se pudieron cargar los pedidos.')
         }

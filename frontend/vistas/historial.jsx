@@ -1,47 +1,46 @@
 import { useEffect, useState } from 'react'
 import { precio, fecha } from '../formato.js'
+import { peticionProtegida } from '../autenticacion.js'
 
 const ESTADOS = { pendiente: 'Pendiente', enviado: 'Enviado', entregado: 'Entregado' }
 const VACIO = { pedidos: [], pagina: 0, paginas: 1, total: 0 }
 
 // Pide una página del historial propio; el servidor filtra por la cuenta del token.
 async function consultar(pagina, signal) {
-  const respuesta = await fetch('/pedidos/mis-pedidos?pagina=' + pagina, {
-    headers: { Authorization: 'Bearer ' + sessionStorage.getItem('token') }, signal
-  })
+  const respuesta = await peticionProtegida('/pedidos/mis-pedidos?pagina=' + pagina, { signal })
+  if (!respuesta) return null
   return { codigo: respuesta.status, datos: await respuesta.json() }
 }
 
 export default function Historial() {
-  const hayToken = Boolean(sessionStorage.getItem('token'))
-  const [estado, setEstado] = useState({ ...VACIO, cargando: hayToken, error: '', sinSesion: !hayToken })
+  const [estado, setEstado] = useState({ ...VACIO, cargando: true, error: '' })
   const [cargandoMas, setCargandoMas] = useState(false)
   const [errorMas, setErrorMas] = useState('')
 
   useEffect(() => {
-    if (!hayToken) return
     const controller = new AbortController()
-    consultar(1, controller.signal).then(({ codigo, datos }) => {
-      if (codigo === 401) {
-        sessionStorage.removeItem('token')
-        setEstado({ ...VACIO, cargando: false, error: 'Tu sesión venció. Inicia sesión de nuevo.', sinSesion: true })
-      } else if (codigo !== 200) {
-        setEstado({ ...VACIO, cargando: false, error: datos.mensaje || 'No se pudo cargar tu historial.', sinSesion: false })
+    consultar(1, controller.signal).then(resultado => {
+      if (!resultado) return
+      const { codigo, datos } = resultado
+      if (codigo !== 200) {
+        setEstado({ ...VACIO, cargando: false, error: datos.mensaje || 'No se pudo cargar tu historial.' })
       } else {
         const { pedidos, pagina, paginas, total } = datos
-        setEstado({ pedidos, pagina, paginas, total, cargando: false, error: '', sinSesion: false })
+        setEstado({ pedidos, pagina, paginas, total, cargando: false, error: '' })
       }
-    }).catch(() => {
-      if (!controller.signal.aborted) setEstado({ ...VACIO, cargando: false, error: 'No se pudo conectar con la tienda. Inténtalo de nuevo.', sinSesion: false })
+    }).catch(error => {
+      if (!controller.signal.aborted) setEstado({ ...VACIO, cargando: false, error: error.message || 'No se pudo cargar tu historial.' })
     })
     return () => controller.abort()
-  }, [hayToken])
+  }, [])
 
   async function cargarMas() {
     setCargandoMas(true)
     setErrorMas('')
     try {
-      const { codigo, datos } = await consultar(estado.pagina + 1, undefined)
+      const resultado = await consultar(estado.pagina + 1, undefined)
+      if (!resultado) return
+      const { codigo, datos } = resultado
       if (codigo !== 200) throw new Error(datos.mensaje)
       // Si se creó un pedido nuevo mientras tanto, las páginas se desplazan: se descartan los repetidos.
       setEstado(actual => {
@@ -56,13 +55,11 @@ export default function Historial() {
     }
   }
 
-  const { cargando, pedidos, pagina, paginas, total, error, sinSesion } = estado
+  const { cargando, pedidos, pagina, paginas, total, error } = estado
   return (
     <main className="contenedor">
       <h1>Mis pedidos</h1>
-      {sinSesion ? (
-        <div className="estado"><p>{error || 'Inicia sesión para ver tu historial de pedidos.'}</p><a href="/cuenta">Ir a mi cuenta</a></div>
-      ) : cargando ? <p className="estado" role="status">Cargando pedidos…</p>
+      {cargando ? <p className="estado" role="status">Cargando pedidos…</p>
         : error ? <p className="estado" role="alert">{error}</p>
         : !pedidos.length ? <div className="estado"><h2>Aún no tienes pedidos</h2><a href="/catalogo">Ir al catálogo</a></div>
         : <>
