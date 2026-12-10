@@ -30,6 +30,13 @@ const productos = [
 ].map(producto => ({ ...producto, fechaCreacion: new Date('2026-12-01T12:00:00.000Z') }))
 
 async function sembrar() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('No se permite ejecutar el seed en producción.')
+  }
+
+  if (process.env.ALLOW_SEED_RESET !== 'true') {
+    throw new Error('El seed elimina datos. Configura ALLOW_SEED_RESET=true únicamente en una base de pruebas.')
+  }
   // Comprobar el ZIP antes de reemplazar datos. El seed no descarga las fotos.
   for (const producto of productos) await access(path.join(__dirname, producto.imagen))
   await mongoose.connect(process.env.MONGODB_URI)

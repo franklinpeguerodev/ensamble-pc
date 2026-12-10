@@ -6,13 +6,13 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 | Área | Disponible | Pendiente |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación; permisos de cliente para pedidos | Integrar los permisos con las futuras pantallas de administración |
-| Productos y catálogo | API CRUD con fotos y permisos de admin; catálogo de hasta cuatro columnas, detalle público, búsqueda, categorías y botones conectados al carrito | Integrar las futuras pantallas de administración |
-| Carrito y pedidos | Carrito en localStorage, cantidades, checkout con sesión de cliente, total calculado en backend, descuento de stock e historial propio | Cambios de estado desde el futuro panel de administración |
-| Administración | Sin implementar | Panel de productos con fotos, listado de pedidos y cambio de estado; navegación y acceso según el rol |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil y cierre con revocación | Permisos administrativos integrados |
+| Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
+| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Coordinar devolución de stock al cancelar y reglas de transición |
+| Administración | Panel de pedidos, indicadores, cambio de estado, acceso según rol y CRUD de productos con imágenes | Reglas de transición y devolución de stock |
 | Entrega y documentación | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Completar integrantes, preparar el informe PDF y verificar el ZIP en otra computadora |
 
-La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel administrativo sigue pendiente.
+La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
 
 El único backend está en `backend/`: ejecuta sus comandos desde esa carpeta. Las dependencias se instalan con `npm install` en `backend/` y `frontend/`; no se incluyen carpetas ni archivos comprimidos de `node_modules`.
 
@@ -32,6 +32,8 @@ Ensamble PC/
 │   ├── vistas/catalogo.jsx         Catálogo público y detalle de producto
 │   ├── vistas/verCarrito.jsx       Cantidades, sincronización y finalización de compra
 │   ├── vistas/historial.jsx        Historial exclusivo del cliente
+│   ├── vistas/admin.jsx            Panel administrativo de pedidos
+│   ├── vistas/admin.css            Estilos del panel administrativo
 │   ├── almacenCarrito.js           Carrito persistente y avisos entre pestañas
 │   ├── formato.js                  Formato de precios y fechas
 │   ├── estilosCarrito.css          Estilos del carrito y del historial
@@ -46,6 +48,8 @@ Ensamble PC/
 ├── backend/                        API en Express
 │   ├── app.js                      Arranque del servidor y conexión a MongoDB
 │   ├── routes/auth.js              Rutas de registro, acceso y sesión
+│   ├── routes/admin.js             Rutas administrativas de pedidos
+│   ├── controllers/admin.js       Listado y actualización de estados
 │   ├── controllers/auth.js         Registro y validación de credenciales
 │   ├── models/Usuario.js           Datos de la cuenta en MongoDB
 │   ├── models/Sesion.js            Sesiones, revocación y vencimiento
@@ -74,9 +78,9 @@ Ensamble PC/
 | Autenticación y usuarios | Asignado a Franklin Junior Peguero Perez 2025-2010| Registro, login, JWT, roles y pantallas de cuenta |
 | Productos y catálogo | Asignado a Alexa Greilenny Bello Guzman 2025-1976 | CRUD, fotos, búsqueda, categorías, catálogo y detalle |
 | Carrito y pedidos | Integrante por definir | Carrito en localStorage, checkout con sesión, stock, total e historial |
-| Administración y documentación | Integrante por definir | Panel, cambios de estado, integración del seed, README e informe |
+| Administración y documentación | Francisco Javier Torres Santos 2023-0935 | Panel, cambios de estado, integración del seed, README e informe |
 
-Antes de entregar, sustituye los dos campos **Integrante por definir** por los nombres y matrículas correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
+Antes de entregar, sustituye el campo **Integrante por definir** por el nombre y matrícula correspondientes. Cada integrante debe tener commits propios durante el desarrollo, como exige la rúbrica.
 
 ## Manera de trabajo
 
@@ -137,10 +141,11 @@ Cada commit debe agrupar cambios relacionados con un mismo propósito. Usa tambi
    | `MONGODB_URI` | La dirección de conexión de la base de datos MongoDB que elegiste para las pruebas. Debe incluir el nombre de esa base. |
    | `PORT` | El número de puerto donde el servidor recibe las conexiones. Puedes dejar el que viene en la plantilla. |
    | `JWT_SECRET` | Una clave secreta, larga y aleatoria que el servidor usa para firmar y verificar los tokens de sesión. |
+   | `ALLOW_SEED_RESET` | Autorización explícita para reiniciar datos; debe ser `true` solo durante el seed en una base exclusiva de pruebas. |
    | `JWT_EXPIRES_IN` | El tiempo que dura una sesión. Escribe una cantidad seguida de su unidad, como `m` para minutos o `h` para horas. |
 
 4. En el Explorador de archivos de Windows, entra en la carpeta `backend`. Haz clic en la barra de direcciones, escribe `cmd` y pulsa **Enter**. En la ventana que se abre, escribe `npm install`, pulsa **Enter** y espera a que termine.
-5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana, ejecuta `npm run seed`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
+5. Comprueba que la base de datos indicada en `.env` sea exclusiva para la práctica. El siguiente paso elimina sus pedidos y sesiones y reemplaza sus usuarios y productos. En la misma ventana de CMD, ejecuta `set "ALLOW_SEED_RESET=true"`, luego `npm run seed` y finalmente `set "ALLOW_SEED_RESET="` para retirar la autorización. El seed rechaza `NODE_ENV=production`. Cuando veas **Pedidos de prueba eliminados**, **Cuentas de prueba creadas** y **Seis productos de prueba creados con fotos locales**, estarán listos los datos. Repetirlo conserva seis productos sin duplicados; sus identificadores son estables. Los pedidos se eliminan antes de reemplazar las cuentas y los productos para evitar referencias a datos anteriores.
 6. En la carpeta `frontend`, copia `.env.example` como `.env` si aún no tienes ese archivo. La variable `FRONTEND_PORT` indica el puerto donde abrirás la tienda en el navegador. Puedes usar el de la plantilla o elegir otro disponible, distinto al del backend.
 7. En el Explorador, entra en la carpeta `frontend`. Abre otra ventana escribiendo `cmd` en la barra de direcciones y pulsando **Enter**. Ejecuta `npm install` en esa ventana y deja las dos abiertas.
 
@@ -167,7 +172,7 @@ La próxima vez, abre una ventana de comandos en cada carpeta como se explicó a
 5. Pulsa **Cerrar sesión**. Debe volver el formulario de acceso. Recarga **Mi cuenta** para comprobar que el perfil ya no aparece; el catálogo debe seguir disponible sin sesión.
 6. Comprueba los errores: un correo duplicado se rechaza en el registro y una contraseña incorrecta muestra **Correo o contraseña incorrectos.** en el login. Los campos obligatorios y el formato del correo se validan en el formulario; el backend también valida los datos.
 
-Para comprobar los roles, repite el acceso con las cuentas de prueba. El perfil debe mostrar **Administrador** para el admin y **Cliente** para el cliente. El panel administrativo sigue pendiente; sus permisos de escritura de productos ya se aplican en la API.
+Para comprobar los roles, repite el acceso con las cuentas de prueba. El perfil debe mostrar **Administrador** para el admin y **Cliente** para el cliente. El administrador ve el botón **Panel administrativo**; el cliente no lo ve y recibe acceso restringido al visitar `/panel-admin`. Los permisos de escritura de productos se aplican en la API.
 
 ## Rutas y endpoints de la API
 
@@ -245,12 +250,12 @@ Las seis fotografías de prueba ya están incluidas en `backend/uploads/`; **`np
 
 La foto del Samsung 960 EVO fue modificada por su autor para mostrar 500 GB; véase su [artículo original](https://www.ctrl.blog/entry/btrfs-vs-ext4-performance/).
 
-### Datos para integrar el futuro panel
+### Integración de la interfaz administrativa de productos
 
-El panel está pendiente de implementación. Puede consumir los cinco endpoints de productos y el formato anterior; la ruta `imagen` sirve también para sus vistas previas. Para crear o editar con archivo desde el navegador:
+La interfaz administrativa de productos y el panel de pedidos están disponibles en `/panel-admin`. La interfaz permite crear, editar y eliminar productos con imágenes. Para crear o editar con archivo desde el navegador:
 
 ```js
-// formulario es el elemento <form> del futuro panel.
+// formulario es el elemento <form> del actual panel.
 // Incluye input type="file" name="imagen"; obligatorio solo al crear.
 const datos = new FormData(formulario)
 const token = sessionStorage.getItem('token')

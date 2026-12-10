@@ -233,6 +233,114 @@ test('el seed elimina pedidos antes de reemplazar cuentas y productos sin accede
     operaciones.push('crear productos')
   })
   t.mock.method(console, 'log', () => {})
-  await sembrar()
+
+  const permisoAnterior = process.env.ALLOW_SEED_RESET
+
+  try {
+    delete process.env.ALLOW_SEED_RESET
+
+    await assert.rejects(sembrar(), /ALLOW_SEED_RESET/)
+    assert.equal(operaciones.length, 0)
+
+    process.env.ALLOW_SEED_RESET = 'true'
+    await sembrar()
+  } finally {
+    if (permisoAnterior === undefined) {
+      delete process.env.ALLOW_SEED_RESET
+    } else {
+      process.env.ALLOW_SEED_RESET = permisoAnterior
+    }
+  }
+
   assert.deepEqual(operaciones, ['borrar pedidos', 'borrar sesiones', 'borrar usuarios', 'crear usuarios', 'borrar productos', 'crear productos'])
+})
+test('el panel administrativo se sirve en produccion', async () => {
+  const respuesta = await fetch(base + '/panel-admin')
+  assert.equal(respuesta.status, 200)
+  assert.match(respuesta.headers.get('content-type'), /text\/html/)
+})
+
+test('la API administrativa exige iniciar sesion', async () => {
+  const respuesta = await fetch(base + '/admin/pedidos')
+  assert.equal(respuesta.status, 401)
+})
+
+test('un cliente no puede administrar pedidos', async t => {
+  const headers = autenticar(t, 'cliente')
+
+  const listado = await fetch(base + '/admin/pedidos', { headers })
+  assert.equal(listado.status, 403)
+
+  const cambio = await fetch(base + '/admin/pedidos/' + pedidoId, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ estado: 'entregado' })
+  })
+
+  assert.equal(cambio.status, 403)
+})
+
+test('el administrador puede consultar todos los pedidos', async t => {
+  const headers = autenticar(t, 'admin')
+
+  const pedidos = [
+    { _id: pedidoId, estado: 'pendiente', total: 6500 }
+  ]
+
+  t.mock.method(Pedido, 'find', () => ({
+    populate: () => ({
+      sort: () => ({
+        lean: async () => pedidos
+      })
+    })
+  }))
+
+  const respuesta = await fetch(base + '/admin/pedidos', { headers })
+
+  assert.equal(respuesta.status, 200)
+  assert.deepEqual(await respuesta.json(), { pedidos })
+})
+
+test('el administrador puede actualizar el estado de un pedido', async t => {
+  const headers = autenticar(t, 'admin')
+
+  t.mock.method(Pedido, 'findByIdAndUpdate', (id, datos) => {
+    assert.equal(id, pedidoId)
+    assert.equal(datos.estado, 'entregado')
+
+    return {
+      populate: async () => ({
+        _id: pedidoId,
+        estado: 'entregado'
+      })
+    }
+  })
+
+  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ estado: 'entregado' })
+  })
+
+  assert.equal(respuesta.status, 200)
+
+  const datos = await respuesta.json()
+  assert.equal(datos.pedido.estado, 'entregado')
+})
+
+test('el administrador no puede asignar estados invalidos', async t => {
+  const headers = autenticar(t, 'admin')
+
+  const actualizar = t.mock.method(Pedido, 'findByIdAndUpdate', () => {
+    throw new Error('Actualizacion inesperada')
+  })
+
+  const respuesta = await fetch(base + '/admin/pedidos/' + pedidoId, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ estado: 'inventado' })
+  })
+
+  assert.equal(respuesta.status, 400)
+  assert.equal(actualizar.mock.callCount(), 0)
 })
