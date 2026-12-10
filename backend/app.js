@@ -19,7 +19,7 @@ app.use('/uploads', express.static(carpeta, { fallthrough: false, dotfiles: 'den
   res.set('X-Content-Type-Options', 'nosniff')
 } }))
 app.use(express.static(path.join(__dirname, '../frontend/dist')))
-app.get(['/', '/catalogo', '/catalogo/:id', '/cuenta', '/carrito', '/mis-pedidos'], (req, res) => {
+app.get(['/', '/catalogo', '/catalogo/:id', '/cuenta', '/carrito', '/mis-pedidos', '/panel-admin'], (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/dist/index.html'))
 })
 app.use((error, req, res, next) => {
