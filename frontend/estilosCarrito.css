@@ -12,8 +12,7 @@
 }
 
 .en-carrito {
-  display: block;
-  margin-top: .5rem;
+  margin-left: .75rem;
   font-size: .85rem;
   color: #555;
 }
@@ -173,11 +172,6 @@
   font-size: .8rem;
 }
 
-.pedido-estado.cancelado {
-  color: #8a2525;
-  background: #fef2f2;
-}
-
 .pedido-items {
   margin: 1rem 0 0;
   padding: 0;
@@ -206,6 +200,16 @@
 .pedido-nombre small {
   display: block;
   color: #555;
+}
+
+.pedidos-resumen {
+  color: #555;
+  font-size: .9rem;
+}
+
+.pedidos-mas {
+  display: block;
+  margin: 1.5rem auto;
 }
 
 .pedido-total {
