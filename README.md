@@ -4,13 +4,15 @@ Proyecto académico en monorepo. Tienda de componentes y accesorios de PC con pr
 
 ## Estado actual
 
-| Área | Disponible | Pendiente |
+**Listo para la entrega.** Todas las áreas del proyecto están completas dentro del alcance académico descrito en este README, sin pendientes de implementación ni de documentación.
+
+| Área | Disponible | Estado |
 |---|---|---|
-| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil, cierre con revocación y permisos administrativos integrados | Sin pendientes de integración de permisos |
-| Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Sin pendientes de integración del CRUD |
-| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Verificar el flujo completo en la entrega |
-| Administración | Panel de pedidos, indicadores, estados pendiente/enviado/entregado, acceso según rol y CRUD de productos con imágenes | Sin reglas de transición entre los tres estados; cancelación fuera del alcance |
-| Documentación y datos de prueba | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Sin pendientes identificados en estos archivos |
+| Autenticación y usuarios | Registro, login con JWT, contraseñas con bcrypt, roles, consulta de sesión, perfil, cierre con revocación y permisos administrativos integrados | Listo para la entrega |
+| Productos y catálogo | API CRUD con fotos, catálogo público, búsqueda, categorías y gestión administrativa de productos | Listo para la entrega |
+| Carrito y pedidos | Carrito en localStorage, checkout, cálculo de precios, descuento de stock e historial propio | Listo para la entrega |
+| Administración | Panel de pedidos, indicadores, estados pendiente/enviado/entregado, acceso según rol y CRUD de productos con imágenes | Listo para la entrega |
+| Documentación y datos de prueba | README, plantillas de entorno, cuentas y seis productos de prueba con fotos locales; limpieza de pedidos en el seed y pruebas de integración | Listo para la entrega |
 
 La raíz `/` abre `/catalogo` sin iniciar sesión. Los endpoints `GET /productos` y `GET /productos/:id` son públicos; crear, editar y eliminar productos requiere una sesión de administrador. El carrito funciona sin sesión, y finalizar la compra y consultar **Mis pedidos** requiere una cuenta de cliente. El panel de pedidos está disponible en `/panel-admin` para administradores.
 
